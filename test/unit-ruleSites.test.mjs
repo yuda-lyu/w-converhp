@@ -697,6 +697,32 @@ describe('unit-ruleSites', function() {
         assert.strict.deepEqual(sInternal.slice(0, 200).includes('drainWorkerDiag(await fn())'), true, 'R33 internal 須對 fn 之結果取出診斷記錄')
     })
 
+    it('R35 路徑是否位於資料夾內一律以 wsemi 之 isPathInside 判定: 本庫不自寫路徑內判定, client 靜態匯入並交 nodejs 分支匯入之 path', function() {
+        //why: 路徑內判定之單一擁有者為 wsemi isPathInside(嚴格版: 基準夾本身為外)。以字串前綴判定者, startsWith(base + sep) 於磁碟根目錄誤判, startsWith('..') 把 ..foo 誤判為在外。
+        //client 亦打包給瀏覽器: wsemi 1.9.88 起該模組不於頂層匯入 Node 內建模組, 故靜態匯入(相依下限不得低於該版; 表頭見 unit-toolgBuild)。
+        //未給 opt.path 時 wsemi 於呼叫時以 process.getBuiltinModule 取 path, 取不到(Node 20.16、22.3 以前)回 false, 故 client 須交 opt.path。
+        //行為面由 test/api-pathTraversal.test.mjs(落點判定)與 test/unit-toolgBuild.test.mjs(產物)鎖
+        let reOwn = /\.relative\(|startsWith\(\s*['"`]\.\.|startsWith\([^\n]*\bsep\b/g
+        //盲點自測: 掃描式須抓得到下列自寫寫法
+        let d = '$' //模板字串之佔位寫法, 拼入樣本字串
+        for (let s of ['path.relative(a, b)', 'rel.startsWith(\'..\')', `rel.startsWith(\`..${d}{path.sep}\`)`, 'fp.startsWith(base + path.sep)', `fp.startsWith(\`${d}{base}${d}{sep}\`)`]) {
+            assert.strict.deepEqual(countAll(s, reOwn) > 0, true, `R35 掃描式抓不到自寫寫法: ${s}`)
+        }
+        let fds = fs.readdirSync('src').filter((v) => v.endsWith('.mjs'))
+        assert.strict.deepEqual(fds.includes('isPathInside.mjs'), false, 'R35 本地之 src/isPathInside.mjs 已刪除, 不得復立')
+        for (let fn of fds) {
+            assert.strict.deepEqual(countAll(readCode(`src/${fn}`), reOwn), 0, `R35 src/${fn} 不得自寫路徑內判定, 一律用 wsemi isPathInside`)
+        }
+        let c = src.client
+        assert.strict.deepEqual(countAll(c, /^import isPathInside from 'wsemi\/src\/isPathInside\.mjs'\r?$/mg), 1, 'R35 client 靜態匯入 wsemi isPathInside 恰一處')
+        assert.strict.deepEqual(countAll(c, /cImIsPathInside|import\([^\n]*isPathInside/g), 0, 'R35 client 不得另以動態匯入引用 isPathInside')
+        assert.strict.deepEqual(countAll(c, /isPathInside\(fdReal, fp, \{ path \}\)/g), 1, 'R35 落點判定以實際路徑 fdReal 為基準呼叫一次, 並交 nodejs 分支匯入之 path')
+        let ver = JSON.parse(fs.readFileSync('package.json', 'utf8')).dependencies.wsemi
+        let m = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(ver)
+        let n = m === null ? 0 : Number(m[1]) * 1000000 + Number(m[2]) * 1000 + Number(m[3])
+        assert.strict.deepEqual(n >= 1009088, true, `R35 package.json 之 wsemi 下限須 ≥ ^1.9.88(該版起 isPathInside 不於頂層匯入 path), 實得 ${ver}`)
+    })
+
     it('sgud/rule/rulebook.md 須存在且涵蓋本檔之全部規則', function() {
         //帳本自 2026-09-10 起獨立為 CLAUDE_rulebook.md(原位於 CLAUDE.md 之「規則帳本」一節), 2026-10-22 起依全域設定之 sgud 配置移至 sgud/rule/rulebook.md(納入 git 版控);
         //CLAUDE.md 只留工作規則與指向附檔之說明, 執行經驗另於 sgud/exp/experience.md
@@ -705,7 +731,7 @@ describe('unit-ruleSites', function() {
         assert.strict.deepEqual(doc.includes('# 規則帳本'), true, 'sgud/rule/rulebook.md 缺少標題')
         //第十二輪: 補 R19–R26(原清單只到 R18, R19–R25 缺頁不會紅 —— 與上述第十輪之教訓同型, B 卷 ③-6)
         //2026-10-13: 補 R27(前端中止之單一擁有者); 2026-10-29: 補 R30(計時器相關測試之同步點); 2026-11-19: 補 R31(原清單漏列)與 R32(不可讀值之探針); 2026-11-24: 補 R33(診斷輸出經單一出口、不印資料值)
-        for (let r of ['### R1 ', '### R2 ', '### R3 ', '### R4 ', '### R4b ', '### R4c ', '### R5 ', '### R6 ', '### R7 ', '### R8 ', '### R9 ', '### R10 ', '### R11 ', '### R12 ', '### R13 ', '### R14 ', '### R15 ', '### R16 ', '### R17 ', '### R18 ', '### R19 ', '### R20 ', '### R21 ', '### R22 ', '### R23 ', '### R24 ', '### R25 ', '### R26 ', '### R27 ', '### R28 ', '### R29 ', '### R30 ', '### R31 ', '### R32 ', '### R33 ']) {
+        for (let r of ['### R1 ', '### R2 ', '### R3 ', '### R4 ', '### R4b ', '### R4c ', '### R5 ', '### R6 ', '### R7 ', '### R8 ', '### R9 ', '### R10 ', '### R11 ', '### R12 ', '### R13 ', '### R14 ', '### R15 ', '### R16 ', '### R17 ', '### R18 ', '### R19 ', '### R20 ', '### R21 ', '### R22 ', '### R23 ', '### R24 ', '### R25 ', '### R26 ', '### R27 ', '### R28 ', '### R29 ', '### R30 ', '### R31 ', '### R32 ', '### R33 ', '### R35 ']) {
             assert.strict.deepEqual(doc.includes(r), true, `sgud/rule/rulebook.md 缺少 ${r.trim()}`)
         }
         assert.strict.deepEqual(doc.split('**盤點指令**').length - 1 >= 4, true, 'sgud/rule/rulebook.md 之盤點指令數不足')

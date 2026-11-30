@@ -1,11 +1,13 @@
 import assert from 'assert'
 import path from 'path'
+import isPathInside from 'wsemi/src/isPathInside.mjs'
 import sanitizeFilename from '../src/sanitizeFilename.mjs'
-import isPathInside from '../src/isPathInside.mjs'
 
 
 /**
- * 純函式層: 不可信檔名之淨化, 與路徑包含判定(以path.win32 / path.posix 各驗一次, 不依賴執行平台)
+ * 純函式層: 不可信檔名之淨化, 與落點判定所依賴之 wsemi isPathInside 語意(帳本 R35)
+ *
+ * isPathInside 之各案以 path.win32 / path.posix 注入各驗一次, 不依賴執行平台; 本套件之接線(於下載落檔站點呼叫)由 api-pathTraversal 驗
  */
 describe('unit-pathSafety', function() {
 
@@ -49,8 +51,8 @@ describe('unit-pathSafety', function() {
 
     })
 
-    describe('isPathInside (win32)', function() {
-        let p = path.win32
+    describe('wsemi isPathInside (win32)', function() {
+        let p = { path: path.win32 }
 
         it('一般子項目為內', function() {
             assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\dl\\a.bin', p), true)
@@ -66,7 +68,8 @@ describe('unit-pathSafety', function() {
             assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\dl\\', p), false)
         })
 
-        it('../ 逸出為外', function() {
+        it('.. 與 ../ 逸出為外', function() {
+            assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\dl\\..', p), false)
             assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\dl\\..\\x.bin', p), false)
             assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\x.bin', p), false)
         })
@@ -79,14 +82,19 @@ describe('unit-pathSafety', function() {
             assert.strict.deepEqual(isPathInside('C:\\dl', 'D:\\dl\\a.bin', p), false)
         })
 
+        it('大小寫不同之同一資料夾: 其子項仍為內(win32 不分大小寫), 其本身仍為外', function() {
+            assert.strict.deepEqual(isPathInside('C:\\dl', 'c:\\DL\\a.bin', p), true)
+            assert.strict.deepEqual(isPathInside('C:\\dl', 'c:\\DL', p), false)
+        })
+
         it('以 .. 開頭之檔名(非路徑段)為內', function() {
             assert.strict.deepEqual(isPathInside('C:\\dl', 'C:\\dl\\..foo', p), true)
         })
 
     })
 
-    describe('isPathInside (posix)', function() {
-        let p = path.posix
+    describe('wsemi isPathInside (posix)', function() {
+        let p = { path: path.posix }
 
         it('一般子項目為內', function() {
             assert.strict.deepEqual(isPathInside('/dl', '/dl/a.bin', p), true)
@@ -100,9 +108,14 @@ describe('unit-pathSafety', function() {
             assert.strict.deepEqual(isPathInside('/dl', '/dl', p), false)
         })
 
-        it('../ 逸出與兄弟資料夾為外', function() {
+        it('.. 與 ../ 逸出及兄弟資料夾為外', function() {
+            assert.strict.deepEqual(isPathInside('/dl', '/dl/..', p), false)
             assert.strict.deepEqual(isPathInside('/dl', '/dl/../x.bin', p), false)
             assert.strict.deepEqual(isPathInside('/dl', '/dl-other/a.bin', p), false)
+        })
+
+        it('大小寫不同者為外(posix 分大小寫)', function() {
+            assert.strict.deepEqual(isPathInside('/dl', '/DL/a.bin', p), false)
         })
 
         it('以 .. 開頭之檔名為內', function() {

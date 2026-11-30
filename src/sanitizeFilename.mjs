@@ -9,7 +9,7 @@ import isestr from 'wsemi/src/isestr.mjs'
  *   - 去除控制字元(含NUL)與各平台非法字元 < > : " | ? *; 其中冒號亦擋掉Windows磁碟機相對路徑(如 C:evil, 無分隔符卻能逸出當前資料夾)
  *   - 去除結尾之點與空白(Windows會忽略, 避免判定與實際落點不一致)
  *   - Windows保留裝置名(CON/PRN/AUX/NUL/COM1-9/LPT1-9, 不分大小寫且不論副檔名)前置底線
- * 不做路徑包含判定, 該判定需path模組, 由nodejs端另行以isPathInside處理
+ * 不做路徑包含判定, 該判定需path模組, 由nodejs端另行以wsemi之isPathInside處理
  *
  * @param {String} name 輸入不可信之檔名
  * @param {String} [def='unknown'] 輸入整理後為空時之替代檔名, 預設'unknown'

@@ -39,7 +39,7 @@
 | [R23](#r23-匯出面須最小化未被模組外使用者不得匯出且每個匯出成員須說明其用途) | **匯出面須最小化**;未被模組外使用者不得匯出,且各成員須說明用途 | grep | 5 模組 19 成員 | 0 |
 | [R21](#r21-各-mjs-一律以單一-export-default-匯出要給多個成員就合併為一個物件) | 各 `.mjs` 一律以單一 `export default` 匯出(前提:先過 R23) | grep | 23 | 0 |
 | [R22](#r22-檔名須反映其全部匯出成員匯出多個成員者取集合概念不得取其中任一成員名) | 檔名須反映其全部匯出成員(前提:先過 R23 與 R21) | grep | 23 | 0 |
-| [R24](#r24-測試用-port-一律自集中配發表取得不得手寫不得隨機不得衍生) | **測試用 port 一律自集中配發表取得**;不得手寫、隨機或衍生;**不再有固定的監聽埠(作業系統配發)** | `unit-ports` | **63 檔 102 port**(2026-11-24 重測;皆作業系統配發) | 0 |
+| [R24](#r24-測試用-port-一律自集中配發表取得不得手寫不得隨機不得衍生) | **測試用 port 一律自集中配發表取得**;不得手寫、隨機或衍生;**不再有固定的監聽埠(作業系統配發)** | `unit-ports` | **64 檔 103 port**(2026-11-30 重測;皆作業系統配發) | 0 |
 | [R25](#r25-test-根目錄只放測試檔非測試之共用-mjs-一律置於-testtools) | `test/` 根目錄只放測試檔;非測試之共用 mjs 置於 `test/tools/` | `ls` + `unit-ports` | **79 + 9**(2026-11-24 重測:`test/*.test.mjs` 79、`test/tools/*.mjs` 9) | 0 |
 | [R26](#r26-曝露與存取控制選項有給而無效時須收緊並告知未給者依預設) | **曝露與存取控制選項有給而無效時須收緊並告知**;未給者依預設 | grep + 行為表 | 4 選項 6 告知點 | 0 |
 | [R27](#r27-一次公開呼叫對外之全部輸出經其-ctx-之出口公開-promise-與中止競速) | **一次公開呼叫對外之全部輸出經其 ctx 之出口;公開 promise 與中止競速**(前端中止) | 位置鎖 + 行為表 | 出口 5 類 / 入口 3 方法 / error 站點 11 | 0 |
@@ -50,6 +50,7 @@
 | [R32](#r32-不可讀之值須由探針明確判定不得倚賴-wsemi-判斷函數是否拋錯) | **不可讀之值須由探針明確判定**;不得倚賴 wsemi 判斷函數是否拋錯(wsemi 1.9.69 起判斷函數回布林、只收原始值) | `unit-probeReadable` + 行為表(`api-hostileValueProbe`)+ grep | 探針呼叫 4 處(`encodeStrict` 1〔序列化三站點共用〕+ 下載欄位 1 + 串流辨識 2)、受保護站點 5(A1–A5)/ 判斷函數呼叫 98 行逐一歸類 | 0 |
 | [R33](#r33-診斷輸出console經單一出口-diag預設只輸出固定詞彙與安全摘要不輸出資料值) | **診斷輸出(console)經單一出口 `diag`(wsemi 之 `getDiag`);預設只輸出固定詞彙與安全摘要,不輸出資料值**(前端回應物件、後端錯誤原文、請求值、路徑);`opt.logDetail`／`opt.funLog` 還原細節或轉接 | 位置鎖(`unit-ruleSites` R33)+ 行為表(`api-consoleNoValues`、`e2e-consoleNoValues`) | 診斷站點 client 4 / server 12 / managerMergeSlices 5 / worker 4 | 0 |
 | [R34](#r34-wsemi-列舉函數須以設定物件明寫層數意圖) | **wsemi 列舉函數須以設定物件明寫層數意圖**(`fsGetFilesInFolder` 等第 2 參數自 wsemi 1.9.80 起為 `opt`,未給層數即窮舉);worker 產物須重建 | grep + 差分行為(`unit-checkTotalHashLevel`) | 1(`.mjs`)+ 1 產物(`.wk.umd.js`) | 0 |
+| [R35](#r35-路徑是否位於資料夾內一律以-wsemi-之-ispathinside-判定不自寫呼叫端交-optpath2026-11-30) | **路徑是否位於資料夾內一律以 wsemi `isPathInside` 判定**,不自寫;呼叫端交 `opt.path` | grep + 行為表(`api-pathTraversal`)+ `unit-ruleSites` R35 | 1(client 落點判定) | 0 |
 
 > **第十二輪之總結(2026-10-13)**:起因為 w-serv-hapi 之 agent 提出之外部建議四項(上傳管線不判接聽者即落檔、verifyConn 非函數即全放行、serverHapi 模式之 stop、corsOrigins 文件)。四項事實全屬實,但三項修法各撞既有設計(建構期失敗不拋出之通道、R12 之單一擁有者、merge-slices-get S3 之冪等、hapi 無移除路由 API)。方案經三份獨立複審(Claude Opus 5.5 ×2、Codex GPT-6.1-Sol ×1,各自於 HEAD 之 worktree 實跑)擴充為七個變更單元:**R12 延伸至上傳管線**(閘門 4 站點 + admit 期間中斷之補判 2 站點,後者為複審發現之既有缺陷:handler 永不終結、/slc 漏 fd)、合併佇列在途消費之跨實例隔離(複審發現)、**新立 R26**(verifyConn、corsOrigins、useInert、pathStaticFiles)、文件。外部建議之 #3 只補文件,改行為列下輪提案。逐條核對見當輪之 `tmp/r12-複審彙整.md`,定案方案見 `tmp/r12-全盤.md` §9。
 > 帳本自身之錯誤 2 件:R25 之執行指令 `--timeout 60000` 過期(package.json 為 180000)、`unit-ruleSites` 之「帳本須涵蓋全部規則」清單只列到 R18(R19–R25 缺頁不會紅);皆已更正。另 `tmp/measure_sites.mjs` 仍讀第十一輪併檔前之 `buildDownloadSource.mjs` 而無法執行,本輪以 `tmp/r12/sites.mjs`(同 `readCode` 剝註解規則、保留行號)產生逐站點清單。
@@ -1087,7 +1088,7 @@ grep -c "encodeRfc5987(\|str2b64(" src/WConverhpServer.mjs   # 須為 2(寫標�
 
 | 站點 | 誰要用它 | 處置 | 狀態 |
 |---|---|---|---|
-| 伺服器 → client 之 Content-Disposition 檔名(`WConverhpClient.mjs` 之 `decodeFilenameFromHeader`) | 套件自己拿去 `path.resolve` 落地(另有 `isPathInside` 第二道防線) | **就地淨化** | 已套(第八輪) |
+| 伺服器 → client 之 Content-Disposition 檔名(`WConverhpClient.mjs` 之 `decodeFilenameFromHeader`) | 套件自己拿去 `path.resolve` 落地(另有 wsemi `isPathInside` 第二道防線,R35) | **就地淨化** | 已套(第八輪) |
 | client → 伺服器之 `payload.filename`(`/ulctr` 入口讀一次,交 upload 事件之 `ri`) | 只轉交應用端(顯示、存 DB、或自行落地) | **原樣 `filename`(JSDoc 明載不可信)+ `filenameSafe`**;未給或全為非法字元者 `filenameSafe` 為空字串,套件不代為發明 `unknown`(B 卷 B7);回前端封包之 `filename` 亦維持原值(B 卷 B6) | **已套(第十一輪 N4')**;`test/api-uploadFilenameSanitize.test.mjs`(7 種 × 兩路徑 + 4 種空值) |
 | 應用端 download 事件之 `filename` 寫入標頭(`/dw` 之 `str2b64`、`/dwgf` 之 `encodeRfc5987`) | 套件自己要寫標頭 | **編碼**(孤立代理對以 U+FFFD 取代,見 `validDownloadField`) | 已套(第十輪 F8) |
 
@@ -1121,15 +1122,15 @@ grep -c "encodeRfc5987(\|str2b64(" src/WConverhpServer.mjs   # 須為 2(寫標�
 # 逐檔列出「被幾個 src 模組引用 / 被幾個 test 真 import」, 凡 src 為 1 且 test 為 0 者, 須能指出其 C 或 D 之理由
 for f in src/*.mjs; do n=$(basename "$f" .mjs); \
   echo "$n src=$(grep -l "from './$n.mjs'" src/*.mjs 2>/dev/null | wc -l) test=$(grep -l "from '\.\./src/$n.mjs'" test/*.mjs 2>/dev/null | wc -l)"; done
-ls src/*.mjs | wc -l   # 須為 13(第十一輪 26 → 21 → 12; run02 新增 abortScope → 13)
+ls src/*.mjs | wc -l   # 須為 15
 ```
 
-**站點數:13 檔(A 2 / B 5 / C 3 / 入口 2;`sanitizeFilename` 同時屬 A 與 B)** —— 第十一輪 26 → 21 → 12;run02 新增 `abortScope`(B)→ **13**
+**站點數:15 檔(A 5 / B 5 / C 3 / 入口 2;`sanitizeFilename` 同時屬 A 與 B)** —— 2026-11-30 刪 `isPathInside`(改用 wsemi 之同名函數,R35)
 
 | 理由 | 檔 |
 |---|---|
-| **A 多檔共用** | `isSafeId`(server、checkSlicesHash、managerMergeSlices 三檔)、`sanitizeFilename`(server、client 兩檔;亦屬 B) |
-| **B 重要且有獨立單元測試** | `managerMergeSlices`(`unit-mergeGeneration`)、`routeSpec`(`unit-routeSpec`)、`retryDelay`(`unit-retryDelay`)、`encodeRfc5987`(`unit-encodeRfc5987`)、`isPathInside` 與 `sanitizeFilename`(`unit-pathSafety`)、`abortScope`(`unit-abortScope`;run02 主控裁示「中止範圍移至獨立模組並以單元測試涵蓋」,只被 client 引用,故理由為 B 而非 A) |
+| **A 多檔共用** | `isSafeId`(server、checkSlicesHash、managerMergeSlices 三檔)、`sanitizeFilename`(server、client 兩檔;亦屬 B)、`encodeStrict`(server、client、managerMergeSlices)、`probeReadable`(server、encodeStrict;亦有 `unit-probeReadable`)、`diagOpt`(server、client) |
+| **B 重要且有獨立單元測試** | `managerMergeSlices`(`unit-mergeGeneration`)、`routeSpec`(`unit-routeSpec`)、`retryDelay`(`unit-retryDelay`)、`encodeRfc5987`(`unit-encodeRfc5987`)、`sanitizeFilename`(`unit-pathSafety`)、`abortScope`(`unit-abortScope`;run02 主控裁示「中止範圍移至獨立模組並以單元測試涵蓋」,只被 client 引用,故理由為 B 而非 A) |
 | **C 建置輸入** | `mergeSlices`、`checkSlicesHash`、`checkTotalHash`(三者另有 `unit-workerBundles` 之差分測試) |
 | 入口 | `WConverhpServer`、`WConverhpClient` |
 
@@ -1143,7 +1144,7 @@ ls src/*.mjs | wc -l   # 須為 13(第十一輪 26 → 21 → 12; run02 新增 a
 | `normalizeUploadInput.mjs` | 51 | `WConverhpClient.mjs` | 只被 client 引用,且 client 已有三個同層級之模組層函式(`decodeFilenameFromHeader`/`saveStreamToFile`/`classifyFailure`) |
 | `responseU8aStreamWithError.mjs` | 55 | `responsePacket.mjs`(具名匯出) | 只被 server 引用,且它本身即 `responseU8aStream` 之薄包裝 —— 兩者是同一協定層的兩個出口 |
 
-**機械化保護**:`test/unit-ruleSites.test.mjs` 之 R1/R2/R3/R4 諸條錨點已改為「函式區段」或「併入後之檔」,故**併檔會使它們紅**(須同步更新);`ls src/*.mjs | wc -l` 為 21。行為零變更之證據:`npm test` 與 e2e 於整併前後之數字相同(見 `tmp/r11-驗收.md` 第五節)。
+**機械化保護**:`test/unit-ruleSites.test.mjs` 之 R1/R2/R3/R4 諸條錨點已改為「函式區段」或「併入後之檔」,故**併檔會使它們紅**(須同步更新);`ls src/*.mjs | wc -l` 現為 15。行為零變更之證據:`npm test` 與 e2e 於整併前後之數字相同(見 `tmp/r11-驗收.md` 第五節)。
 
 ---
 
@@ -1784,6 +1785,31 @@ git grep -cE "getDiag\(" -- src/WConverhpClient.mjs src/WConverhpServer.mjs src/
 **判準**:盤點指令之每一處第 2 參數皆為物件;`test/unit-checkTotalHashLevel.test.mjs` 全綠(`.mjs` 與 `.wk.umd.js` 兩個實作各一案);植入「改回舊式數字／省略／`levelLimit: 2`／`null`／`0`／空物件」並**重建產物**後皆須使兩案轉紅(變異證據見 `sgud/exp/experience.md`)。
 
 **測試對照**:`test/unit-checkTotalHashLevel.test.mjs`——`pathUploadTemp` 下放第 1 層之 `bb22_0`(1024 位元組)、`bb22_2`(500),另放 `sub/bb22_5`(800)、`sub/deeper/bb22_9`(700)(大小皆合法,被列入即計入 `slks`),斷言 `slks` 排序後恰為 `[0, 2]`、`bSls` 為 true;對 `.mjs` 與 `.wk.umd.js` 各一案(產物未重建時前者先紅:實測修前 `.mjs` 窮舉多計 5、9,而未重建之產物因內嵌舊 wsemi 仍綠,故兩者皆須測)。既有 `unit-workerBundles` 之 fixture 皆平放,分不出第 1 層與窮舉。
+
+---
+
+### R35 路徑是否位於資料夾內一律以 wsemi 之 `isPathInside` 判定,不自寫;呼叫端交 `opt.path`(2026-11-30)
+
+**規則**
+1. 「路徑是否位於基準資料夾內」之判定,一律呼叫 wsemi 之 `isPathInside(fdBase, fp, { path })`(嚴格版:基準資料夾本身為外;兩路徑之根不同亦為外)。本庫不自寫分段比對,亦不以字串前綴判定(`startsWith(base + sep)` 於磁碟根目錄誤判;`startsWith('..')` 把名稱以 `..` 起首之子項判為在外)。若某站點需「基準資料夾本身亦為內」,寫為 `isPathInside(b, p, { path }) || <同一路徑之判定>`,不另寫比對。
+2. **一律交 `opt.path`**:未給時 wsemi 於呼叫時以 `process.getBuiltinModule` 取執行平台之 `path`,Node 20.16、22.3 以前取不到而回 `false`(落點判定即一律拒絕)。client 交的是 nodejs 落檔分支以變數字串動態匯入之 `path`。
+3. `src/WConverhpClient.mjs` 亦被打包給瀏覽器:`isPathInside` 以靜態匯入引用,其前提是 wsemi 1.9.88 起該模組之匯入圖不含 Node 內建模組,故 `package.json` 之 wsemi 下限**不得低於 `^1.9.88`**;`path`、`fs`、`stream` 仍只以變數字串動態匯入,不得改為靜態匯入。
+4. 基準以 `realpathSync` 正規化後傳入(`fdReal`),目標為符號連結者另拒(`lstatSync`):`isPathInside` 只判定字串,不存取檔案系統。
+
+**盤點指令**
+```bash
+grep -nE "\.relative\(|startsWith\(\s*['\"\`]\.\.|startsWith\([^)]*\bsep\b" src/*.mjs   # 須為空
+grep -nE "isPathInside" src/*.mjs   # 靜態匯入 1 處、呼叫 1 處(client 之落點判定, 帶 { path }), 其餘為註解
+grep -n '"wsemi"' package.json      # 下限不得低於 ^1.9.88
+```
+
+| 站點 | 用途 | 狀態 |
+|---|---|---|
+| `src/WConverhpClient.mjs` 之 `saveStreamToFile` | 下載檔名(已淨化,R19)落檔前之第二道防線 | 已套 |
+| `src/isSafeId.mjs`、`src/sanitizeFilename.mjs` | 識別字白名單、檔名淨化(皆非「是否位於資料夾內」之判定) | 不屬本條 |
+| `src/checkSlicesHash.mjs`、`src/checkTotalHash.mjs` 之 `startsWith(<切片檔名前綴>)` | 切片檔名比對 | 不屬本條 |
+
+**測試對照**:`test/api-pathTraversal.test.mjs` 之「落點判定(第二道防線)」(鏡像 `src/`、僅檔名淨化改為原樣回傳:`..foo`、`..`、`../x`、基準本身、子項、兄弟資料夾、絕對路徑在外、NUL、Windows 之大小寫與另一磁碟、`fdDownload` 為目錄連結);`test/unit-pathSafety.test.mjs`(所依賴之 `isPathInside` 語意,`path.win32`／`path.posix` 注入);`test/unit-toolgBuild.test.mjs`(瀏覽器產物表頭不依賴 Node 模組、執行期匯入只有 `fs`／`path`／`stream`;產物於 nodejs 下載落檔);規則 2 由「沒有 `process.getBuiltinModule` 時」之兩案守(`api-pathTraversal`、`unit-toolgBuild`);`test/unit-ruleSites.test.mjs` 之 R35(站點鎖與相依下限)。
 
 ---
 

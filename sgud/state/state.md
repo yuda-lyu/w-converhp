@@ -2,7 +2,7 @@
 
 本檔記**當前已開發功能之最新狀態**(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本);**只記現況、不寫過程**(過程寫入 `sgud/exp/experience.md`)。接續工作先讀本檔。
 
-最近更新:2026-11-26(m667b2 輪:排程第 667 項下游遷移,wsemi 1.9.80 起列舉函數第 2 參數為設定物件、未給層數即窮舉,`checkTotalHash` 之 `fsGetFilesInFolder` 明寫 `{ levelLimit: 1 }`,帳本 R34;`checkTotalHash.wk.umd.js` 依 `toolg/gDistRollupWorkerFuncs.mjs` 重建,另兩個 worker 產物逐位元組不變;相依 `wsemi ^1.9.80`;套件版本 2.1.50〔`package.json`,本輪未改〕;`dist/`、`docs/` 未重建)。前次更新:2026-11-24(tcv1 輪:排程第 605 項 w-converhp 部分,診斷輸出〔console〕改依跨套件規格〈診斷輸出與遮罩〉不印資料值,帳本 R33;取代 R16)。套件版本 2.1.42(`package.json`,本輪未改;未發布、未提交)。相依 **wsemi `^1.9.72`**(不變)、w-package-tools `^1.1.29`、devDependencies `w-playwright ^1.0.3`(不變)。**產品碼有改動**(`src/` 新增 `diagOpt.mjs`,改 `WConverhpClient`/`WConverhpServer`/`managerMergeSlices`/`checkTotalHash` 四檔;`checkTotalHash.wk.umd.js` 依 `script.txt` 之 `toolg/gDistRollupWorkerFuncs.mjs` 重建,另兩個 worker 產物逐位元組不變);`dist/`、`docs/` 未重建(發布時自動產製);前端 UMD 打包後 +177 位元組(170663 → 170840;`getDiag` 本已隨 wsemi 之 `evEmit` 入包)。
+最近更新:2026-11-30(cv737b 輪:相依升 `wsemi ^1.9.88`,client 改回靜態匯入 `isPathInside` 並交 `opt.path`,帳本 R35;`checkTotalHash.wk.umd.js`、`mergeSlices.wk.umd.js` 依 `toolg/gDistRollupWorkerFuncs.mjs` 重建〔內嵌 wsemi 1.9.88 之檔案判定;`checkSlicesHash.wk.umd.js` 逐位元組不變〕;套件版本 2.1.58〔本輪未改;未發布、未提交〕;`dist/`、`docs/` 未重建)。前次更新:2026-11-30(cv737 輪:排程第 737 項,client 下載落檔之路徑內判定改用 wsemi `isPathInside` 並刪除本地之 `src/isPathInside.mjs`,帳本 R35;對外行為不變;相依 `wsemi ^1.9.87`、套件版本 2.1.58〔`package.json`,本輪未改;未發布、未提交〕;`dist/`、`docs/`、worker 產物未重建)。前次更新:2026-11-26(m667b2 輪:排程第 667 項下游遷移,wsemi 1.9.80 起列舉函數第 2 參數為設定物件、未給層數即窮舉,`checkTotalHash` 之 `fsGetFilesInFolder` 明寫 `{ levelLimit: 1 }`,帳本 R34;`checkTotalHash.wk.umd.js` 依 `toolg/gDistRollupWorkerFuncs.mjs` 重建,另兩個 worker 產物逐位元組不變;相依 `wsemi ^1.9.80`;套件版本 2.1.50〔`package.json`,本輪未改〕;`dist/`、`docs/` 未重建)。前次更新:2026-11-24(tcv1 輪:排程第 605 項 w-converhp 部分,診斷輸出〔console〕改依跨套件規格〈診斷輸出與遮罩〉不印資料值,帳本 R33;取代 R16)。套件版本 2.1.42(`package.json`,本輪未改;未發布、未提交)。相依 **wsemi `^1.9.72`**(不變)、w-package-tools `^1.1.29`、devDependencies `w-playwright ^1.0.3`(不變)。**產品碼有改動**(`src/` 新增 `diagOpt.mjs`,改 `WConverhpClient`/`WConverhpServer`/`managerMergeSlices`/`checkTotalHash` 四檔;`checkTotalHash.wk.umd.js` 依 `script.txt` 之 `toolg/gDistRollupWorkerFuncs.mjs` 重建,另兩個 worker 產物逐位元組不變);`dist/`、`docs/` 未重建(發布時自動產製);前端 UMD 打包後 +177 位元組(170663 → 170840;`getDiag` 本已隨 wsemi 之 `evEmit` 入包)。
 
 ## 功能現況
 
@@ -19,9 +19,23 @@
 | **不可讀值之探針**(`src/probeReadable.mjs` 探針、`src/encodeStrict.mjs` 序列化唯一入口) | 完成(2026-11-19 cvh492i 輪,帳本 R32;**對外 API 無改動**,可讀之值行為不變,不可讀之值走原失敗通道):序列化三站點(伺服端 `encodeOut`、`managerMergeSlices` 之 `consume`、前端 `sendPkg`)經 `encodeStrict`〔深探〕;下載欄位(`validDownloadField`)、串流辨識(`hasPipe`、具體化階段)經淺探 | R32、R3(站點收斂) | `unit-probeReadable`(22 案)、`api-hostileValueProbe`(行為表,201 案)、`api-hostileErrorValues`(原 2 紅案) |
 | **診斷輸出(console)不印資料值**(前後端皆經單一出口 `diag`〔wsemi `getDiag`〕;`src/diagOpt.mjs` 之 `pickDiagOpt` 為 `logDetail`/`funLog` 單一讀取點;worker 不寫 console,診斷以 `r.diag` 回傳) | 完成(2026-11-24 tcv1 輪,帳本 R33):預設只輸出固定詞彙與安全摘要(`{ errType, errCode }`、`{ msgShape }`、`chunkNo/chunkTotal`),不輸出回應物件、錯誤原文、堆疊、請求值、路徑;**新增公開選項 `opt.logDetail`、`opt.funLog`**(前後端建構子;未給則行為即為上述預設,不需使用端改碼;`funLog` 給函數時全部診斷改交它,`() => {}` 即關閉 console);重試提示與啟動訊息字樣不變;error 事件與回前端訊息不變 | R33(取代 R16)、R27(console 出口) | `api-consoleNoValues`(24 案)、`unit-consoleDiag`(10 案)、`e2e-consoleNoValues`(7 案,真 Chromium;2026-11-24 tcv1b 輪依 e2e 技能重寫,見下)、`unit-ruleSites` R33 |
 | **上傳暫存夾切片列舉僅第 1 層**(`src/checkTotalHash.mjs` 之 `fsGetFilesInFolder(pathUploadTemp, { levelLimit: 1 })`;伺服器實際執行 `checkTotalHash.wk.umd.js`) | 完成(2026-11-26 m667b2 輪,帳本 R34;**對外 API 與回傳形狀無改動**,行為保持第 1 層):子資料夾內之同前綴檔不計入 `slks`;產物已重建,內嵌 wsemi 1.9.80 之列舉程式 | R34、R14 | `unit-checkTotalHashLevel`(2 案:`.mjs` 與 `.wk.umd.js` 各一)、`unit-workerBundles` |
+| **下載落檔之路徑內判定**(`WConverhpClient` 之 `saveStreamToFile`:wsemi `isPathInside`,以 `realpathSync` 正規化後之 `fdDownload` 為基準,基準本身為外;目標為符號連結另拒;靜態匯入並交 `opt.path`,瀏覽器打包不含 Node 模組依賴) | 完成(2026-11-30 cv737/cv737b,帳本 R35;本庫無本地複本、無其他自寫之路徑內判定;相依下限 `wsemi ^1.9.88`) | R35、R19 | `api-pathTraversal`、`unit-pathSafety`、`unit-toolgBuild`(表頭與產物下載)、`unit-ruleSites` R35 |
 | **差分探測工具**(`test/tools/probeDiff.mjs`) | 完成(2026-11-19):同一組「不可讀形狀 × 注入點」585 格,對「舊版 wsemi + 改動前 src」「新版 + 改動前 src」「新版 + 改動後 src」取結果比對;用法見檔頭與 `sgud/exp/experience.md` E54 | R32(如何找到站點) | 無(工具,非測試) |
 
-## 最近一次驗證(2026-11-26,m667b2 輪:wsemi 1.9.80 列舉函數遷移)
+## 最近一次驗證(2026-11-30,cv737b 輪:`wsemi ^1.9.88`,`isPathInside` 改回靜態匯入)
+
+- **全套**(`quiet-run --lock -- npm test`,含 5 個 e2e 檔):**834 passing／0 failing／0 pending**(前次 833 + `api-pathTraversal`「沒有 `process.getBuiltinModule`」1 案)。eslint:本任務改動之 8 檔 0 問題;`jsdoc -c .jsdoc`(輸出導向 `./tmp`)0 ERROR。
+- **修前紅**(升版後、改接法前跑新測試):4 紅(沒有 `process.getBuiltinModule` 時 src 與建置產物之下載一律被拒、R35 站點鎖、產物執行期匯入清單)。**變異**:13 項皆轉紅;其中「恢復動態匯入(仍交 `path`)」只有兩個結構鎖紅、行為案全綠(行為等價)。
+- **建置產物**:瀏覽器 client 之 UMD 表頭與改前相同、無 `require("path")`、執行期匯入只有 `fs`／`path`／`stream`;worker 產物之差異只來自相依版本(於 `./tmp` 鏡像根裝 1.9.87 重建,三個產物逐位元組等於改前)。
+- **未驗**:`dist/`、`docs/` 未重建;以 webpack／vite 引用本套件之打包未實測(未安裝);未於 Node 20.16／22.3 以前之實機跑(以暫時拿掉 `process.getBuiltinModule` 模擬)。
+
+## 前次驗證(2026-11-30,cv737 輪:路徑內判定改用 wsemi `isPathInside`)
+
+- **全套**(`quiet-run --lock -- npm test`,含 5 個 e2e 檔):**833 passing／0 failing／0 pending**(前次 818 + 新增 15:`api-pathTraversal` 11、`unit-pathSafety` 2、`unit-ruleSites` R35 1、`unit-toolgBuild` 1)。eslint:變更之 8 檔 0 問題;`jsdoc -c .jsdoc`(輸出導向 `./tmp`)0 ERROR。
+- **修前紅**(未改產品碼跑新測試):3 紅(NUL 檔名之落點判定、R35 本地檔仍在、帳本缺 R35);其餘案修前亦綠(行為保持)。**變異**:11 項皆轉紅(含回到兩種字串前綴判定、拿掉檢查、改靜態匯入、改字面量匯入)。**新舊對拍**:呼叫端形狀之輸入 win32／posix 各 10 萬組 0 差異。
+- **未驗**:`dist/`、`docs/` 未重建;以 webpack／vite 引用本套件之打包未實測(未安裝)。
+
+## 前次驗證(2026-11-26,m667b2 輪:wsemi 1.9.80 列舉函數遷移)
 
 - **全套**(`quiet-run --lock -- npm test`,含 4 個 e2e 檔):**818 passing／0 failing**(前次 816 + `unit-checkTotalHashLevel` 2 案);`unit-workerBundles` 6 案綠(`.mjs` 與重建後之產物行為一致)。eslint:變更之 2 檔(`src/checkTotalHash.mjs`、新測試)0 問題。
 - **建置可重現之對照**:升 wsemi 前於未改碼處先跑 `node toolg/gDistRollupWorkerFuncs.mjs`,`git status` 無任何變動(三個產物逐位元組相同);升 wsemi 並改碼後再跑,只有 `checkTotalHash.wk.umd.js` 變動(內嵌 wsemi 1.9.80 之列舉程式與 `{levelLimit:1}`)。
@@ -93,7 +107,7 @@ tcv1 新增 `e2e-consoleNoValues` 時未調用 `role-coder-for-test-e2e` 技能(
 
 ## 已知缺口與待辦
 
-- 無功能缺口。
+- 已知限制(維持,依使用者「不以連結作工作資料夾」之裁示):伺服端 `pathUploadTemp` 為目錄連結(junction／符號連結)時不可用——切片上傳於 `check-total-hash` 失敗(wsemi 列舉函數拒收連結形式之資料夾,舊版 worker 產物亦同),wsemi 1.9.86 起建構期另發一則暫存夾建立失敗之 error 事件(`fsIsFolder` 不認連結)(2026-11-30 cv737 實測)。
 - 待主控裁示(tcv1 輪):①公開選項 `opt.logDetail`、`opt.funLog`(前後端建構子)為 API 增項,建議保留(同 wsemi 家族之 `getDiag` 慣例,預設行為即不印資料值);②伺服端預設不再於 console 印錯誤堆疊與原文(細節仍由 error 事件取得),營運端若要還原須設 `logDetail: true` 或 `funLog`;③使用端若包裝本套件之建構選項,須自行把 `funLog` 透傳才能關閉本套件之 console 輸出(本套件不替使用端決定)。
 - 全新機器(含 `.github/workflows/ci-test.yml` 之 `npm install` → `npm test`)沒有受管瀏覽器時,4 個 e2e 檔於 `launchBrowser` 以 `E_BROWSER_MISSING` 失敗;工作流程內無安裝步驟(遷移前後相同,遷移前為 Playwright 之 `Executable doesn't exist`)。要自動取得時,於 `launchBrowser` 給 `autoInstall: true`(會在測試中下載瀏覽器,屬行為變更,待使用者裁示;帳本 R31 規則 4)。
 - 待主控(本套件外,不在本輪範圍):測試閘 `tools/test-resource.json` 之 `portGroups["8301"] = ["w-converhp", "w-highcharts-vue"]` 已無依據(本套件測試不再監聽 8300 段,任何固定埠皆無),可移除;本套件亦不需加入 `portGroups["8080"]`(`api-optionsRange` 不再綁 8080)。

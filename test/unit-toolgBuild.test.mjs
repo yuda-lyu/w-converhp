@@ -1,15 +1,19 @@
 import assert from 'assert'
 import fs from 'fs'
 import path from 'path'
+import http from 'http'
 import { spawn } from 'child_process'
 import { createRequire } from 'module'
 import w from 'wsemi'
+import wPorts from './tools/ports.mjs'
+
+let { portOf } = wPorts
 
 
 /**
  * unit: 發布列之建置腳本(toolg/gDistRollupWorkerFuncs.mjs、toolg/gDistRollup.mjs)須能於套件根(cwd)獨立執行並產出可用之產物
  *
- * 規格出處: C:\opensrcOper\dspec\自有套件之發布與建置腳本.md
+ * 規格出處: 跨套件規格〈自有套件之發布與建置腳本〉
  *   規則 4「測試要驗 dist 者, 以副本並指定 cwd 執行 toolg 腳本; 不為測試改寫 toolg」
  *   規則 5 之 1「先產進 src 之 worker: toolg/gDistRollupWorkerFuncs.mjs, 以 rollupWorkerCore 產 src/**\/*.wk.umd.js, 排在其他建置之前」
  * 與規則帳本 R14(伺服器實際 import 之 src/*.wk.umd.js 為建置產物)。
@@ -205,11 +209,67 @@ describe('unit-toolgBuild', function() {
         //對應規格: 規則 4(client 走 browser 解析, 不可打入 node 取向依賴; gDistRollup 檔內註解)
         let fp = path.join(fdBuild, 'dist', 'w-converhp-client.umd.js')
         assert.strict.deepEqual(hdrRequires(fp), [])
+        assert.strict.deepEqual(/define\(\[/.test(hdr(fp)), false, 'AMD 分支不得宣告相依')
         assert.strict.deepEqual(typeof requireFn(fp), 'function')
+        //帳本 R35: 靜態匯入之 wsemi isPathInside 併入產物而不帶 path 依賴; 全檔無 require("path"), 執行期匯入只有 nodejs 落檔分支之三個 Node 內建模組
+        let out = fs.readFileSync(fp, 'utf8')
+        assert.strict.deepEqual(out.match(/require\(["'](node:)?path["']\)/g), null)
+        assert.strict.deepEqual([...out.matchAll(/import\(["']([^"']+)["']\)/g)].map((m) => m[1]).sort(), ['fs', 'path', 'stream'])
         //未把 Node 取向之依賴變體打入(帳本註: bundle 爆增): 與已提交之 client 產物同量級(±30%)
         let sz = fs.statSync(fp).size
         let szRepo = fs.statSync(path.resolve('./dist/w-converhp-client.umd.js')).size
         assert.strict.deepEqual(sz > szRepo * 0.7 && sz < szRepo * 1.3, true, `client 產物大小 ${sz} 與已提交 ${szRepo} 差距過大`)
+    })
+
+    it('dist/w-converhp-client.umd.js: 於 nodejs 下載落檔成功, 執行環境沒有 process.getBuiltinModule 時亦同', async function() {
+        //對應規格: 帳本 R35(落點判定用 wsemi isPathInside, client 交 nodejs 分支匯入之 path)與 R14(須涵蓋實際執行之產物): 只看表頭驗不到落檔分支
+        let port = portOf('unit-toolgBuild')
+        let srv = http.createServer((req, res) => {
+            req.resume()
+            req.on('end', () => {
+                let body = Buffer.from('CONTENT-FROM-DIST')
+                res.writeHead(200, {
+                    'Content-Type': 'application/octet-stream',
+                    'Content-Length': body.length,
+                    'Content-Disposition': `attachment; filename="${w.str2b64('dist.bin')}"`,
+                })
+                res.end(body)
+            })
+        })
+        await new Promise((resolve) => srv.listen(port, '127.0.0.1', resolve))
+        try {
+            let WConverhpClient = requireFn(path.join(fdBuild, 'dist', 'w-converhp-client.umd.js'))
+            let wo = new WConverhpClient({ url: `http://127.0.0.1:${port}`, apiName: 'api', getToken: () => 't', retryDownload: 0 })
+            wo.on('error', () => {})
+            let fdDl = path.join(fdRoot, 'dl-dist')
+            let fp = await wo.download('x', () => {}, { fdDownload: fdDl })
+            assert.strict.deepEqual(fp, path.resolve(fs.realpathSync(fdDl), 'dist.bin'))
+            assert.strict.deepEqual(fs.readFileSync(fp, 'utf8'), 'CONTENT-FROM-DIST')
+
+            //沒有 process.getBuiltinModule(Node 20.16、22.3 以前)
+            let desc = Object.getOwnPropertyDescriptor(process, 'getBuiltinModule')
+            let fdDlOld = path.join(fdRoot, 'dl-dist-old')
+            let tSeen = ''
+            let r = null
+            try {
+                Object.defineProperty(process, 'getBuiltinModule', { configurable: true, enumerable: true, writable: true, value: undefined })
+                tSeen = typeof process.getBuiltinModule
+                r = await wo.download('x', () => {}, { fdDownload: fdDlOld }).then((v) => ({ fp: v })).catch((err) => ({ err }))
+            }
+            finally {
+                if (desc === undefined) {
+                    delete process.getBuiltinModule
+                }
+                else {
+                    Object.defineProperty(process, 'getBuiltinModule', desc)
+                }
+            }
+            assert.strict.deepEqual(tSeen, 'undefined') //前提: 替換確實生效
+            assert.strict.deepEqual(r, { fp: path.resolve(fs.realpathSync(fdDlOld), 'dist.bin') })
+        }
+        finally {
+            srv.close()
+        }
     })
 
     it('gDistRollupWorkerFuncs: 原始碼建置失敗時以非 0 離開碼結束, 且不產出該 worker', function() {

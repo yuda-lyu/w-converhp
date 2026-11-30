@@ -24,8 +24,8 @@ import b642str from 'wsemi/src/b642str.mjs'
 import blob2u8arr from 'wsemi/src/blob2u8arr.mjs'
 import u8arr2obj from 'wsemi/src/u8arr2obj.mjs'
 import getFileXxHash from 'wsemi/src/getFileXxHash.mjs'
+import isPathInside from 'wsemi/src/isPathInside.mjs'
 import sanitizeFilename from './sanitizeFilename.mjs'
-import isPathInside from './isPathInside.mjs'
 import retryDelay from './retryDelay.mjs'
 import encodeStrict from './encodeStrict.mjs'
 import pickDiagOpt from './diagOpt.mjs'
@@ -129,8 +129,9 @@ async function saveStreamToFile(streamRecv, fdDownload, filename, scope) {
     //fp
     let fp = path.resolve(fdReal, filename)
 
-    //check, 落點須仍在fdDownload之內(檔名已淨化, 此為第二道防線), 以path.relative判定, 不用startsWith(base+sep): 後者於base為磁碟根目錄時誤判
-    if (!isPathInside(fdReal, fp, path)) {
+    //check, 落點須仍在fdDownload之內(檔名已淨化, 此為第二道防線), 以wsemi之isPathInside判定(嚴格版: fdDownload本身為外; 帳本R35)
+    //path須由本函數交給它: 未給opt.path時wsemi以process.getBuiltinModule取得, Node 20.16、22.3以前取不到而回false, 使下載一律被拒
+    if (!isPathInside(fdReal, fp, { path })) {
         throw new Error('invalid filename from server')
     }
 

@@ -421,4 +421,9 @@ E18 講的是「觀察工具會失真」,本條是它在**批次改動**上的�
 ④*產物之驗證指令*:解開 base64 內嵌段後找字樣,`levelLimit:1`(呼叫端之寫法,壓縮後無空白)與 `invalid opt: must be an object`(內嵌者為 1.9.80 之列舉程式)皆須在(指令見 R34)。
 ⑤*變異驗證(鏡像根)*:`tmp/<案名>/mirror` 複製 `src/`、`toolg/`、`package.json`、`babel.config.js`、新測試;每項變異先改鏡像之 `src/checkTotalHash.mjs`,於鏡像根(`quiet-run --cwd`)重建產物,再跑測試;裸名匯入向上解析至 repo 根 `node_modules`,不建目錄連結。對照(原碼)綠 2/2;改回舊式數字、省略、`{ levelLimit: 2 }`、`{ levelLimit: null }`、`{}`、`{ levelLimit: 0 }` 共 6 項皆 2/2 轉紅(數字者因 `invalid opt` 拋錯,其餘因 `slks` 多出子層之切片)。
 
+**E57 以上游之 nodejs 函數取代本地複本前,先看瀏覽器打包產物之表頭;只作第二道防線之判定,測試須繞過第一道**(2026-11-30,帳本 R35)
+①本地複本把相依(此例 `path`)當參數收,可能正是為了讓檔案進得了瀏覽器打包。上游版頂層匯入該相依時(wsemi 1.9.87 之 `isPathInside`),靜態匯入會使 client 之 UMD 表頭多出 `require("path")`／`define(["path"])`;換之前以 `rollupFile`(同 `toolg/gDistRollup.mjs` 之 client 選項)於 `./tmp/` 打包比對表頭。wsemi 1.9.88 起改為呼叫時取得,本庫靜態匯入並**交 `opt.path`**(省略時舊版 Node 取不到而一律回 `false`,在新版 Node 上測試照綠——要以暫時拿掉 `process.getBuiltinModule` 之案才看得到);相依下限由 R35 站點鎖守。守門測試為 `unit-toolgBuild`(表頭無 `require`;產物於 nodejs 實際下載落檔)。
+②落點判定之前有檔名淨化,公開 API 走不到判定之拒絕分支:測試鏡像一份 `src/` 到 `test/_tmp/`、只把淨化檔換成原樣回傳,經真實下載流程驗每一格(`api-pathTraversal`)。
+③新舊判定函數對拍須分「任意字串」與「呼叫端實際形狀」兩組:舊版先 `path.resolve` 再 `path.relative` 解析第二次,而 Windows 之 `\\?\` 起首且含 `..` 之字串解析非冪等,任意字串組會有差異;呼叫端形狀(實際路徑 + `resolve` 之結果)組為 0。
+
 

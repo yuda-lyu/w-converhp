@@ -2,6 +2,7 @@ import assert from 'assert'
 import fs from 'fs'
 import path from 'path'
 import http from 'http'
+import { pathToFileURL } from 'url'
 import w from 'wsemi'
 import WConverhpServer from '../src/WConverhpServer.mjs'
 import WConverhpClient from '../src/WConverhpClient.mjs'
@@ -16,7 +17,7 @@ let { portOf } = wPorts
  *   S3 check-total-hash fileHash + 回應含伺服器絕對路徑
  *   S4 check-slices-hash v.i + 缺片時 ENOENT 訊息外洩路徑
  *   S5 merge-slices-get 失敗訊息外洩路徑    Q  node client 信任伺服器 header 檔名
- * 沙箱: test/_tmp/pt/{uploadTemp,dl}, 逸出目標為其上一層 test/_tmp/pt
+ * 沙箱: test/_tmp/pt/{uploadTemp,dl}, 逸出目標為其上一層 test/_tmp/pt; 落點判定之鏡像 src 於 test/_tmp/pt-mirror
  */
 describe('api-pathTraversal', function() {
 
@@ -275,6 +276,143 @@ describe('api-pathTraversal', function() {
                 fs.rmSync(fpLink, { force: true })
             }
             fs.rmSync(fpOutside, { force: true })
+        })
+
+        //落點判定(第二道防線): 檔名淨化是第一道, 公開 API 到不了第二道; 本組鏡像一份 src, 僅 sanitizeFilename.mjs 改為原樣回傳,
+        //使伺服器給的檔名原樣進到落點判定, 其餘程式與 src 逐位元組相同。判定須為嚴格版(fdDownload 本身為外), 由 wsemi 之 isPathInside 擔任(帳本 R35)
+        describe('落點判定(第二道防線): 淨化被繞過時', function() {
+
+            let fdMirror = path.resolve('./test/_tmp/pt-mirror')
+            let woRaw = null
+
+            before(async function() {
+                fs.rmSync(fdMirror, { recursive: true, force: true })
+                let fdSrcMirror = path.resolve(fdMirror, 'src')
+                fs.mkdirSync(fdSrcMirror, { recursive: true })
+                for (let n of fs.readdirSync(path.resolve('./src'))) {
+                    if (n.endsWith('.mjs')) {
+                        fs.copyFileSync(path.resolve('./src', n), path.resolve(fdSrcMirror, n))
+                    }
+                }
+                fs.writeFileSync(path.resolve(fdSrcMirror, 'sanitizeFilename.mjs'), 'export default (v) => v\n', 'utf8')
+                let WConverhpClientRaw = (await import(pathToFileURL(path.resolve(fdSrcMirror, 'WConverhpClient.mjs')).href)).default
+                woRaw = new WConverhpClientRaw({ url: `http://127.0.0.1:${port2}`, apiName: 'api', getToken: () => 't', retryDownload: 0 })
+                woRaw.on('error', () => {})
+            })
+
+            after(function() {
+                fs.rmSync(fdMirror, { recursive: true, force: true })
+            })
+
+            //dlRaw, 以原樣檔名下載, 回傳 { fp }(落地路徑) 或 { err }(拒絕值)
+            let dlRaw = async(name, fdDl = fdDownload) => {
+                try {
+                    return { fp: await woRaw.download(name, () => {}, { fdDownload: fdDl }) }
+                }
+                catch (err) {
+                    return { err }
+                }
+            }
+
+            for (let [given, note] of [
+                ['a.bin', '直接子項'],
+                ['..foo', '名稱以 .. 起首之子項(非路徑段)'],
+            ]) {
+                it(`${note}: ${JSON.stringify(given)} 為內, 須落於 fdDownload`, async function() {
+                    let fpExp = path.resolve(fs.realpathSync(fdDownload), given)
+                    assert.strict.deepEqual(await dlRaw(given), { fp: fpExp })
+                    assert.strict.deepEqual(fs.readFileSync(fpExp, 'utf8'), 'CONTENT-FROM-SERVER')
+                    assert.strict.deepEqual(lsEscaped(), [])
+                })
+            }
+
+            let casesOut = [
+                //[伺服器給的檔名, 說明]
+                ['..', 'fdDownload 之上層'],
+                ['../x.bin', '以 ../ 指向上層之檔'],
+                ['.', 'fdDownload 本身(嚴格版: 基準夾本身為外)'],
+                ['../dl-other/a.bin', '同前綴之兄弟資料夾'],
+                [path.resolve(fdSand, 'abs-outside.bin'), '絕對路徑在 fdDownload 之外'],
+                [`a${String.fromCharCode(0)}b.bin`, '含 NUL 字元(不可能為檔名)'],
+            ]
+
+            for (let [given, note] of casesOut) {
+                it(`${note} 為外, 須拒絕且不得寫檔: ${JSON.stringify(path.basename(given) === given ? given : given.slice(-24))}`, async function() {
+                    assert.strict.deepEqual(await dlRaw(given), { err: 'invalid filename from server' })
+                    assert.strict.deepEqual(fs.existsSync(path.resolve(fdSand, 'x.bin')), false)
+                    assert.strict.deepEqual(fs.existsSync(path.resolve(fdSand, 'abs-outside.bin')), false)
+                    assert.strict.deepEqual(lsEscaped(), [])
+                })
+            }
+
+            it('絕對路徑指向 fdDownload 內但大小寫不同(Windows 之路徑不分大小寫): 為內', async function() {
+                if (process.platform !== 'win32') {
+                    this.skip()
+                }
+                let fpUp = path.resolve(fs.realpathSync(fdDownload).toUpperCase(), 'case.bin')
+                assert.strict.deepEqual(await dlRaw(fpUp), { fp: fpUp })
+                assert.strict.deepEqual(fs.readFileSync(path.resolve(fdDownload, 'case.bin'), 'utf8'), 'CONTENT-FROM-SERVER')
+                assert.strict.deepEqual(lsEscaped(), [])
+            })
+
+            it('另一磁碟機之絕對路徑(Windows): 為外, 須拒絕', async function() {
+                if (process.platform !== 'win32') {
+                    this.skip()
+                }
+                //取一個不存在之磁碟機代號, 使判定失靈時也寫不出任何檔
+                let letter = [...'QWXYZVUTSR'].find((c) => !fs.existsSync(`${c}:\\`))
+                assert.strict.deepEqual(typeof letter, 'string', '找不到未使用之磁碟機代號')
+                assert.strict.deepEqual(await dlRaw(`${letter}:\\x.bin`), { err: 'invalid filename from server' })
+                assert.strict.deepEqual(lsEscaped(), [])
+            })
+
+            it('執行環境沒有 process.getBuiltinModule(Node 20.16、22.3 以前)時: 內者照常下載, 外者照樣拒絕', async function() {
+                //帳本 R35: wsemi isPathInside 未給 opt.path 時以它取 path, 取不到回 false; client 須把 nodejs 分支匯入之 path 交給它
+                let desc = Object.getOwnPropertyDescriptor(process, 'getBuiltinModule')
+                let rIn = null
+                let rOut = null
+                let tSeen = ''
+                try {
+                    Object.defineProperty(process, 'getBuiltinModule', { configurable: true, enumerable: true, writable: true, value: undefined })
+                    tSeen = typeof process.getBuiltinModule
+                    rIn = await dlRaw('old-node.bin')
+                    rOut = await dlRaw('..')
+                }
+                finally {
+                    if (desc === undefined) {
+                        delete process.getBuiltinModule
+                    }
+                    else {
+                        Object.defineProperty(process, 'getBuiltinModule', desc)
+                    }
+                }
+                assert.strict.deepEqual(tSeen, 'undefined') //前提: 替換確實生效
+                assert.strict.deepEqual(rIn, { fp: path.resolve(fs.realpathSync(fdDownload), 'old-node.bin') })
+                assert.strict.deepEqual(rOut, { err: 'invalid filename from server' })
+                assert.strict.deepEqual(lsEscaped(), [])
+            })
+
+            it('fdDownload 為指向實體資料夾之目錄連結時, 以其實際路徑為基準判定, 照常下載', async function() {
+                let fdReal = path.resolve(fdMirror, 'dl-real')
+                let fdLink = path.resolve(fdMirror, 'dl-link')
+                fs.mkdirSync(fdReal, { recursive: true })
+                fs.symlinkSync(fdReal, fdLink, 'junction')
+                try {
+                    let fpExp = path.resolve(fs.realpathSync(fdReal), 'j.bin')
+                    assert.strict.deepEqual(await dlRaw('j.bin', fdLink), { fp: fpExp })
+                    assert.strict.deepEqual(fs.readFileSync(fpExp, 'utf8'), 'CONTENT-FROM-SERVER')
+                }
+                finally {
+                    //只移除連結本身(Windows 之 junction 以 rmdir)
+                    if (process.platform === 'win32') {
+                        fs.rmdirSync(fdLink)
+                    }
+                    else {
+                        fs.unlinkSync(fdLink)
+                    }
+                }
+            })
+
         })
 
     })
