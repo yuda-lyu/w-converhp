@@ -1,6 +1,6 @@
 {
   "name": "w-converhp",
-  "version": "2.1.59",
+  "version": "2.1.60",
   "main": "dist/w-converhp-server.umd.js",
   "dependencies": {
     "@hapi/hapi": "^21.4.13",
@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "w-package-tools": "^1.1.33",
-    "w-playwright": "^1.0.7"
+    "w-playwright": "^1.0.8"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
