@@ -39,11 +39,11 @@
 | [R23](#r23-匯出面須最小化未被模組外使用者不得匯出且每個匯出成員須說明其用途) | **匯出面須最小化**;未被模組外使用者不得匯出,且各成員須說明用途 | grep | 5 模組 19 成員 | 0 |
 | [R21](#r21-各-mjs-一律以單一-export-default-匯出要給多個成員就合併為一個物件) | 各 `.mjs` 一律以單一 `export default` 匯出(前提:先過 R23) | grep | 23 | 0 |
 | [R22](#r22-檔名須反映其全部匯出成員匯出多個成員者取集合概念不得取其中任一成員名) | 檔名須反映其全部匯出成員(前提:先過 R23 與 R21) | grep | 23 | 0 |
-| [R24](#r24-測試用-port-一律自集中配發表取得不得手寫不得隨機不得衍生) | **測試用 port 一律自集中配發表取得**;不得手寫、隨機或衍生;**不再有固定的監聽埠(作業系統配發)** | `unit-ports` | **64 檔 103 port**(2026-11-30 重測;皆作業系統配發) | 0 |
-| [R25](#r25-test-根目錄只放測試檔非測試之共用-mjs-一律置於-testtools) | `test/` 根目錄只放測試檔;非測試之共用 mjs 置於 `test/tools/` | `ls` + `unit-ports` | **79 + 9**(2026-11-24 重測:`test/*.test.mjs` 79、`test/tools/*.mjs` 9) | 0 |
+| [R24](#r24-測試用-port-一律自集中配發表取得不得手寫不得隨機不得衍生) | **測試用 port 一律自集中配發表取得**;不得手寫、隨機或衍生;**不再有固定的監聽埠(作業系統配發)** | `unit-ports` | **65 檔 104 port**(2026-12-03 重測;皆作業系統配發) | 0 |
+| [R25](#r25-test-根目錄只放測試檔非測試之共用-mjs-一律置於-testtools) | `test/` 根目錄只放測試檔;非測試之共用 mjs 置於 `test/tools/` | `ls` + `unit-ports` | **82 + 10**(2026-12-03 重測:`test/*.test.mjs` 82、`test/tools/*.mjs` 10) | 0 |
 | [R26](#r26-曝露與存取控制選項有給而無效時須收緊並告知未給者依預設) | **曝露與存取控制選項有給而無效時須收緊並告知**;未給者依預設 | grep + 行為表 | 4 選項 6 告知點 | 0 |
 | [R27](#r27-一次公開呼叫對外之全部輸出經其-ctx-之出口公開-promise-與中止競速) | **一次公開呼叫對外之全部輸出經其 ctx 之出口;公開 promise 與中止競速**(前端中止) | 位置鎖 + 行為表 | 出口 5 類 / 入口 3 方法 / error 站點 11 | 0 |
-| [R28](#r28-測試建構伺服器一律給-pathuploadtemp落-test_tmp案名測完即刪不得取預設值而於-repo-根建立-uploadtemp) | **測試建構伺服器一律給 pathUploadTemp**(落 test/_tmp/<案名>/,測完即刪) | 位置鎖(unit-ruleSites) | 74 站點 | 0 |
+| [R28](#r28-測試建構伺服器一律給-pathuploadtemp落-test_tmp案名測完即刪不得取預設值而於-repo-根建立-uploadtemp) | **測試建構伺服器一律給 pathUploadTemp**(落 test/_tmp/<案名>/,測完即刪) | 位置鎖(unit-ruleSites) | 89 站點(2026-12-03 重測) | 0 |
 | [R29](#r29-一次嘗試之結局不得以外來值之形狀判定不需重試以自建包裝之參照識別成功須以肯定式證明) | **一次嘗試之結局不得以外來值之形狀判定**;不需重試以自建包裝之參照識別;成功須以肯定式證明 | 位置鎖 + 行為表 | 判定站點 6 | 0 |
 | [R30](#r30-計時器相關測試以被測物之事件或可觀察條件為同步點不以等待毫秒伺服器就緒等-ready自有計時器以-optontrace) | **計時器相關測試以被測物之事件或可觀察條件為同步點,不以等待毫秒**;伺服器就緒等 `ready`、自有計時器以 `opt.onTrace`、效能時限改邏輯順序 | grep + 行為表(`api-serverReady`、`api-clientTrace`)+ 負載試驗 | 鉤子 45 檔 + 輔助 3 + 直接 C 20 案 + (d) 6 案 | 0 |
 | [R31](#r31-chromium-系瀏覽器之啟動一律經-w-playwright本套件不直接依賴-playwrightplaywright-core) | **Chromium 系瀏覽器之啟動一律經 w-playwright**;本套件不直接依賴 `playwright`／`playwright-core`(測試專用,devDependencies) | `rg`(R-PW-ONLY)+ `unit-pwWiring` | 啟動點 1 處(e2e 共用層)/ 4 個 e2e 檔皆經它 | 0 |
@@ -51,6 +51,7 @@
 | [R33](#r33-診斷輸出console經單一出口-diag預設只輸出固定詞彙與安全摘要不輸出資料值) | **診斷輸出(console)經單一出口 `diag`(wsemi 之 `getDiag`);預設只輸出固定詞彙與安全摘要,不輸出資料值**(前端回應物件、後端錯誤原文、請求值、路徑);`opt.logDetail`／`opt.funLog` 還原細節或轉接 | 位置鎖(`unit-ruleSites` R33)+ 行為表(`api-consoleNoValues`、`e2e-consoleNoValues`) | 診斷站點 client 4 / server 12 / managerMergeSlices 5 / worker 4 | 0 |
 | [R34](#r34-wsemi-列舉函數須以設定物件明寫層數意圖) | **wsemi 列舉函數須以設定物件明寫層數意圖**(`fsGetFilesInFolder` 等第 2 參數自 wsemi 1.9.80 起為 `opt`,未給層數即窮舉);worker 產物須重建 | grep + 差分行為(`unit-checkTotalHashLevel`) | 1(`.mjs`)+ 1 產物(`.wk.umd.js`) | 0 |
 | [R35](#r35-路徑是否位於資料夾內一律以-wsemi-之-ispathinside-判定不自寫呼叫端交-optpath2026-11-30) | **路徑是否位於資料夾內一律以 wsemi `isPathInside` 判定**,不自寫;呼叫端交 `opt.path` | grep + 行為表(`api-pathTraversal`)+ `unit-ruleSites` R35 | 1(client 落點判定) | 0 |
+| [R36](#r36-使用端交來之函數型值回呼型選項經-iscallbackfun下載串流之清理經-haspipe-與可讀之-destroy2026-12-03) | **使用端交來之函數型值**:回呼型選項經 `isCallbackFun`(可讀、非 async generator),下載串流之清理經 `hasPipe` 與可讀之 destroy(wsemi 1.9.96 起 `isfun` 以 `typeof` 判定) | `unit-isCallbackFun` + 行為表(`api-callbackOptions`)+ `unit-ruleSites` R36 | 回呼站點 4 + 串流站點 2 | 0 |
 
 > **第十二輪之總結(2026-10-13)**:起因為 w-serv-hapi 之 agent 提出之外部建議四項(上傳管線不判接聽者即落檔、verifyConn 非函數即全放行、serverHapi 模式之 stop、corsOrigins 文件)。四項事實全屬實,但三項修法各撞既有設計(建構期失敗不拋出之通道、R12 之單一擁有者、merge-slices-get S3 之冪等、hapi 無移除路由 API)。方案經三份獨立複審(Claude Opus 5.5 ×2、Codex GPT-6.1-Sol ×1,各自於 HEAD 之 worktree 實跑)擴充為七個變更單元:**R12 延伸至上傳管線**(閘門 4 站點 + admit 期間中斷之補判 2 站點,後者為複審發現之既有缺陷:handler 永不終結、/slc 漏 fd)、合併佇列在途消費之跨實例隔離(複審發現)、**新立 R26**(verifyConn、corsOrigins、useInert、pathStaticFiles)、文件。外部建議之 #3 只補文件,改行為列下輪提案。逐條核對見當輪之 `tmp/r12-複審彙整.md`,定案方案見 `tmp/r12-全盤.md` §9。
 > 帳本自身之錯誤 2 件:R25 之執行指令 `--timeout 60000` 過期(package.json 為 180000)、`unit-ruleSites` 之「帳本須涵蓋全部規則」清單只列到 R18(R19–R25 缺頁不會紅);皆已更正。另 `tmp/measure_sites.mjs` 仍讀第十一輪併檔前之 `buildDownloadSource.mjs` 而無法執行,本輪以 `tmp/r12/sites.mjs`(同 `readCode` 剝註解規則、保留行號)產生逐站點清單。
@@ -461,14 +462,14 @@ grep -rn "\['dw', *'dwgf'\]" test/*.test.mjs | grep -v unit-axisCoverage    # �
 
 ### R9 選用之回呼參數一律於呼叫前補預設
 
-**規則**:公開方法之選用回呼參數(`cbProgress` 等),凡有直接呼叫該回呼之處,該處須自行補 `isfun` 預設;不得倚賴另一層已補過。
+**規則**:公開方法之選用回呼參數(`cbProgress` 等),凡有直接呼叫該回呼之處,該處須自行補預設(可用性判定經 `isCallbackFun`,R36);不得倚賴另一層已補過。
 
 **why**:`send` 對其 `opt.cbProgress` 已補預設(`WConverhpClient.mjs:291-294`),故 `execute` 與 `download` 省略該參數皆正常;而 `sendDataSlice` 直接呼叫 `cbProgress`(不經 `send`),未補預設,`upload` 於**首片上傳完成時**才拋 `cbProgress is not a function`。**三個公開方法對同一個選用參數行為不一致**,且失敗點在流程中段而非入口。
 
 **盤點指令**
 ```bash
-grep -n "cbProgress(" src/WConverhpClient.mjs        # 每一個呼叫點所在之函數都須有 isfun 預設
-grep -n "isfun(cb)" src/WConverhpClient.mjs          # run02 起為 1: ctx.wrapProgress(補預設之唯一擁有者; 原為 isfun(cbProgress) 2 處: send 與 sendDataSlice)
+grep -n "cbProgress(" src/WConverhpClient.mjs        # 每一個呼叫點所在之函數都須有補預設
+grep -n "isCallbackFun(cb)" src/WConverhpClient.mjs  # run02 起為 1: ctx.wrapProgress(補預設之唯一擁有者; 原為 isfun(cbProgress) 2 處: send 與 sendDataSlice; 2026-12-03 起判定經 isCallbackFun)
 grep -nE "ctx\.wrapProgress\((get\(opt, 'cbProgress'\)|cbProgress)\)" src/WConverhpClient.mjs   # 須為 2: send 與 sendDataSlice 各於第一次使用前經之
 ```
 
@@ -1122,14 +1123,14 @@ grep -c "encodeRfc5987(\|str2b64(" src/WConverhpServer.mjs   # 須為 2(寫標�
 # 逐檔列出「被幾個 src 模組引用 / 被幾個 test 真 import」, 凡 src 為 1 且 test 為 0 者, 須能指出其 C 或 D 之理由
 for f in src/*.mjs; do n=$(basename "$f" .mjs); \
   echo "$n src=$(grep -l "from './$n.mjs'" src/*.mjs 2>/dev/null | wc -l) test=$(grep -l "from '\.\./src/$n.mjs'" test/*.mjs 2>/dev/null | wc -l)"; done
-ls src/*.mjs | wc -l   # 須為 15
+ls src/*.mjs | wc -l   # 須為 16
 ```
 
-**站點數:15 檔(A 5 / B 5 / C 3 / 入口 2;`sanitizeFilename` 同時屬 A 與 B)** —— 2026-11-30 刪 `isPathInside`(改用 wsemi 之同名函數,R35)
+**站點數:16 檔(A 6 / B 5 / C 3 / 入口 2;`sanitizeFilename` 同時屬 A 與 B)** —— 2026-11-30 刪 `isPathInside`(改用 wsemi 之同名函數,R35);2026-12-03 增 `isCallbackFun`(R36)
 
 | 理由 | 檔 |
 |---|---|
-| **A 多檔共用** | `isSafeId`(server、checkSlicesHash、managerMergeSlices 三檔)、`sanitizeFilename`(server、client 兩檔;亦屬 B)、`encodeStrict`(server、client、managerMergeSlices)、`probeReadable`(server、encodeStrict;亦有 `unit-probeReadable`)、`diagOpt`(server、client) |
+| **A 多檔共用** | `isSafeId`(server、checkSlicesHash、managerMergeSlices 三檔)、`sanitizeFilename`(server、client 兩檔;亦屬 B)、`encodeStrict`(server、client、managerMergeSlices)、`probeReadable`(server、encodeStrict;亦有 `unit-probeReadable`)、`diagOpt`(server、client)、`isCallbackFun`(server、client;亦有 `unit-isCallbackFun`;2026-12-03,R36) |
 | **B 重要且有獨立單元測試** | `managerMergeSlices`(`unit-mergeGeneration`)、`routeSpec`(`unit-routeSpec`)、`retryDelay`(`unit-retryDelay`)、`encodeRfc5987`(`unit-encodeRfc5987`)、`sanitizeFilename`(`unit-pathSafety`)、`abortScope`(`unit-abortScope`;run02 主控裁示「中止範圍移至獨立模組並以單元測試涵蓋」,只被 client 引用,故理由為 B 而非 A) |
 | **C 建置輸入** | `mergeSlices`、`checkSlicesHash`、`checkTotalHash`(三者另有 `unit-workerBundles` 之差分測試) |
 | 入口 | `WConverhpServer`、`WConverhpClient` |
@@ -1144,7 +1145,7 @@ ls src/*.mjs | wc -l   # 須為 15
 | `normalizeUploadInput.mjs` | 51 | `WConverhpClient.mjs` | 只被 client 引用,且 client 已有三個同層級之模組層函式(`decodeFilenameFromHeader`/`saveStreamToFile`/`classifyFailure`) |
 | `responseU8aStreamWithError.mjs` | 55 | `responsePacket.mjs`(具名匯出) | 只被 server 引用,且它本身即 `responseU8aStream` 之薄包裝 —— 兩者是同一協定層的兩個出口 |
 
-**機械化保護**:`test/unit-ruleSites.test.mjs` 之 R1/R2/R3/R4 諸條錨點已改為「函式區段」或「併入後之檔」,故**併檔會使它們紅**(須同步更新);`ls src/*.mjs | wc -l` 現為 15。行為零變更之證據:`npm test` 與 e2e 於整併前後之數字相同(見 `tmp/r11-驗收.md` 第五節)。
+**機械化保護**:`test/unit-ruleSites.test.mjs` 之 R1/R2/R3/R4 諸條錨點已改為「函式區段」或「併入後之檔」,故**併檔會使它們紅**(須同步更新);`ls src/*.mjs | wc -l` 現為 16。行為零變更之證據:`npm test` 與 e2e 於整併前後之數字相同(見 `tmp/r11-驗收.md` 第五節)。
 
 ---
 
@@ -1261,6 +1262,7 @@ grep -B12 "^let r = {" src/managerMergeSlices.mjs src/routeSpec.mjs test/tools/a
 | `test/tools/api-axes.mjs` | 9 個軸與工具 | 11 個測試檔 |
 | `test/tools/e2e-setup.mjs` | 6 個(原 7,`cleanup` 已撤) | 3 個 e2e 檔 |
 | `src/abortScope.mjs`(run02) | `isAbortSignal`、`genAbortScope` | client 之 `openCall`(型別檢核 opt.signal、建立每次呼叫之範圍);內部之 `abortReasonOf` 只被 `genAbortScope` 使用,**不匯出**(其補值以 `genAbortScope` 之 `reason()` 於 `unit-abortScope` 測試) |
+| `test/tools/funShapes.mjs`(2026-12-03) | `usable`、`unusable`、`counted` | `api-callbackOptions`(三者)、`unit-isCallbackFun`(`usable`、`unusable`);回呼型值之函數形狀軸(R36) |
 
 `responsePacket` 原亦在此列,其後依 R20 併入 server(只被一個檔使用、無獨立單元測試),兩個成員成為 server 之內部函式。
 
@@ -1369,7 +1371,7 @@ ls test/tools/                                                # api-axes.mjs、e
 
 | 選項 | 未給 | 合法 | 有給而無效 |
 |---|---|---|---|
-| verifyConn | 全部放行 | sync/async 函數 | API 一律 permission denied(靜態檔不經 verifyConn,不受影響)+ 一則事件;`isfun` 判定本身拋錯(惡意/已撤銷之 Proxy)亦屬此(判定包 try) |
+| verifyConn | 全部放行 | sync/async 函數(可用性經 `isCallbackFun`,R36) | API 一律 permission denied(靜態檔不經 verifyConn,不受影響)+ 一則事件;async generator 函數與不可讀之值(已撤銷之 Proxy、讀 `Symbol.toStringTag` 即拋)亦屬此 |
 | corsOrigins(自建) | `['*']` | `false`、`''`、`[]`(含只有空字串者)→ 停用 CORS 且**不告知**(明示不允許跨來源讀取之合法寫法;否則使用端沒有不帶錯誤事件之寫法);非空字串 `s` → `[s]`;陣列 → 剔除空字串元素後**交 hapi 判定** | 其他型別 → 停用 CORS + 一則事件;hapi 建構時拒絕之陣列(`[123]` 之 TypeError、`['*', x]` 之 assert 等)→ 以停用 CORS 重建 + 一則事件(不在本套件重寫一份 hapi 之規則,A 卷 ③-4、B 卷 ①-4) |
 | corsOrigins(serverHapi) | — | — | 有給即一則事件告知不作用(跨來源政策由外部伺服器決定;使用端之白名單被靜默忽略即「以為擋了」) |
 | useInert(自建) | true | 布林 | 不提供靜態檔 + 一則事件 |
@@ -1381,7 +1383,7 @@ ls test/tools/                                                # api-axes.mjs、e
 ```bash
 grep -n "errsOpt.push(" src/WConverhpServer.mjs               # 須恰 6 處: useInert、pathStaticFiles、verifyConn、corsOrigins(serverHapi 不作用、其他型別、hapi 拒絕)
 grep -n "for (let msg of errsOpt)" src/WConverhpServer.mjs    # 須恰 1 處, 位於 evEmitDelay 定義之後、路由定義之前(R11 位置鎖)
-grep -n "isfun(verifyConn)" src/WConverhpServer.mjs           # 須位於 try 內
+grep -n "isCallbackFun(verifyConn)" src/WConverhpServer.mjs   # 須恰 1 處(判定永不拋錯, R36)
 ```
 
 **站點數:4 選項 / 6 告知點(已套 6)**
@@ -1389,7 +1391,7 @@ grep -n "isfun(verifyConn)" src/WConverhpServer.mjs           # 須位於 try �
 | 刻意不套 | 理由(可挑戰) |
 |---|---|
 | port、sizeSlice、sizeMsg、delayForSlice(R4)、apiName、tokenType、pathUploadTemp | 非曝露/存取控制:無效值取預設不會使未授權者得以呼叫、跨來源讀取或讀到檔案;其中 sizeMsg 之預設本身即記憶體保護上限。是否補「告知」(行為不變)列下一輪(A 卷 ②-7),本輪不擴及 11 個選項與既有選項測試之契約 |
-| client 之 `getToken` 有給而非函數 → 視為不帶 token | 方向本為收緊(不帶憑證);client 依設計無建構期事件通道(`unit-ruleSites` 斷言 client 之 evEmitDelay 為 0);伺服器端關卡若要求 token 即以 permission denied 使其可察覺。JSDoc 已寫明(A 卷 ②-6、B 卷 ②-5;C 卷主張改為每次嘗試失敗,未採) |
+| client 之 `getToken` 有給而非函數(含 async generator 與不可讀者, R36) → 視為不帶 token | 方向本為收緊(不帶憑證);client 依設計無建構期事件通道(`unit-ruleSites` 斷言 client 之 evEmitDelay 為 0);伺服器端關卡若要求 token 即以 permission denied 使其可察覺。JSDoc 已寫明(A 卷 ②-6、B 卷 ②-5;C 卷主張改為每次嘗試失敗,未採) |
 | 選項物件本身為惡意 Proxy(`get(opt, ...)` 即可拋) | 選項由程式設計者給,非請求端可控(R1 之範圍為應用端交出之值) |
 
 **機械化保護**:`test/api-optionsFailClosed.test.mjs`(verifyConn:`false` 之伺服器六路由皆 permission(狀態碼取自軸)、handler 0 則、應用端 0 次、建構期 1 則;`null` 對照組;值域十一種無效值(含已撤銷之 Proxy)與五種合法寫法以未啟動之外部 serverHapi + `inject` 驗;useInert/pathStaticFiles 以 `GET /package.json` 驗是否公開 + 合法對照組;corsOrigins 之無效(物件、`[123]`、`['*', x]`)、明示停用(`false`、`[]`、`['']`)、合法寬鬆寫法(單一字串、含空字串之陣列)三組,各以實際請求與預檢之 ACAO 及同源請求驗;serverHapi × corsOrigins 有給之告知)。分辨力:修正前除對照組外全紅(見當輪回報);`['', x]` 之格修正前即綠 —— 為「既有之合法行為不得被收緊誤殺」之對照組(A 卷 ①-4)。
@@ -1644,7 +1646,7 @@ rg -n --glob '*.{mjs,js}' "(from\s+|import\(\s*|require\(\s*)['\"\`]playwright(-
 4. **下載欄位與串流之辨識用淺探**(只觸碰值本身之型別標籤):`validDownloadField`(filename、fileSize、fileType;不可讀者與判定拋錯同處置,**含選用之 `/dwgf` filename**——事件帶原因)、`hasPipe`(讀到之 `pipe` 值不可讀者回 `null`〔判定失敗〕而非 `false`〔確定不像串流〕)、`buildDownloadSource` 之具體化階段(不可讀之 streamRead 拋錯由 `attempt` 收斂為 `invalid streamRead`)。
 5. **探針無副作用,且只走「序列化器會走到」之子圖**:不呼叫 accessor、`toJSON`、方法(R7 之 #34b:`toJSON` 只執行一次,探針不得多呼叫一次;深探以屬性描述子讀資料屬性,不以 `x[k]` 讀);**不展開**:二進位內容(ArrayBuffer 與其視圖,否則 `ownKeys` 配置與位元組數同量之字串)、函數值(JSON 丟鍵)、**有 `toJSON` 者**(以屬性描述子沿原型鏈查,取最先找到者,不可呼叫之資料屬性視為無〔同 JSON 之取法〕;序列化器改序列化其回傳值,如 `Date`;不展開否則為假陽性,獨立複審實測)、`Error` 與 `DOMException`(wsemi 轉為字串);循環與共享參照不重複走訪、不視為不可讀(循環由序列化器自行回報)。**已知偏差**:陣列以 `x[i]` 讀元素,索引上若有 accessor 會被多呼叫一次(極端罕見;不另以描述子讀以免大陣列之配置成本)。**成本**:約等於一次序列化之走訪(實測 100 萬筆物件之陣列探針約 +0.4 秒、與序列化同級),大輸出者之代價見下。
 6. **包裝物件(W-20)視同非該型別之值**,不另處理:`new String`、`new Number`、`new Boolean` 於 `isstr`/`isestr`/`isp0int`/`ispint`/`isbol` 為 `false`——下載欄位之包裝物件為 invalid(選用之 filename 視為未給)、`streamRead` 之 String 包裝物件不取其原始值(走物件之 JSON 具體化)、前端 `fdDownload`/`apiName` 等選項視為無效值取預設/拒絕。舊字面盤點見下方。
-7. **建構子與入口之選項檢核**(`isestr`/`isp0int`/`ispint`/`isbol`/`isfun`/`isarr`/`isobj` 判選項值)不補探針:選項為不可讀值時,舊版因判斷函數拋錯而使建構子/入口拋出原生 `TypeError`(違反 R11「建構期失敗不拋出」),1.9.69 起走既有之「無效值」通道(取預設、或 R26 之收緊並告知),此為判斷函數回布林(dspec C2)之既定語意且合於 R11,見破壞性變更紀錄。
+7. **建構子與入口之選項檢核**(`isestr`/`isp0int`/`ispint`/`isbol`/`isfun`/`isarr`/`isobj` 判選項值)不補探針:選項為不可讀值時,舊版因判斷函數拋錯而使建構子/入口拋出原生 `TypeError`(違反 R11「建構期失敗不拋出」),1.9.69 起走既有之「無效值」通道(取預設、或 R26 之收緊並告知),此為判斷函數回布林(dspec C2)之既定語意且合於 R11,見破壞性變更紀錄。**回呼型值(`verifyConn`、`getToken`、`cbProgress`)例外**:wsemi 1.9.96 起 `isfun` 以 `typeof` 判定,不可讀之函數為 `true`,故一律經 `isCallbackFun`(先判可讀,R36);下載串流之 `destroy` 亦先判可讀。
 
 **why**:wsemi 之判斷函數原對不可讀之值拋錯,本套件之序列化嚴格模式(wsemi 之 `obj2stru8arr` 之 replacer 內含判斷函數)、下載欄位判定(選用欄位以「判定是否拋錯」區分「未給」與「判定失敗」,見 `readOutput` 之 `f.optional === true && !isestr(vv.cause)`)、串流辨識(`hasPipe` 之三態)皆倚賴它。1.9.69 把判斷函數改為不拋錯(正確之契約),這些防線即由「拋錯」換成「靜默放行」。**防線不得建立在另一個套件之函數是否拋錯上**——明確寫成探針,則 wsemi 無論再如何調整判斷函數之內部,本套件之行為不變。
 
@@ -1658,7 +1660,7 @@ rg -n "probeReadable\(" src
 rg -n "obj2u8arr\([^)]*returnWithStateAndMsg" src
 # ③ 三個序列化站點各恰一次經 encodeStrict: 須 server 1、client 1、managerMergeSlices 1
 rg -c "encodeStrict\(" src/WConverhpServer.mjs src/WConverhpClient.mjs src/managerMergeSlices.mjs
-# ④ 判斷函數呼叫之全集(程式碼行,不含註解行): 2026-11-19 為 98, 逐行歸類見下表(新增一行即須歸類); 2026-11-24 為 103(R33 新增 5 行皆為 C 類: server 之 `drainWorkerDiag` 3 行〔worker 自產記錄〕、`responseU8aStreamWithError` 之 `opt.diag` 1 行、managerMergeSlices 之 `diagOf` 1 行〔套件內部傳入之函數〕)
+# ④ 判斷函數呼叫之全集(程式碼行,不含註解行): 2026-11-19 為 98, 逐行歸類見下表(新增一行即須歸類); 2026-11-24 為 103(R33 新增 5 行皆為 C 類: server 之 `drainWorkerDiag` 3 行〔worker 自產記錄〕、`responseU8aStreamWithError` 之 `opt.diag` 1 行、managerMergeSlices 之 `diagOf` 1 行〔套件內部傳入之函數〕); 2026-12-03 為 101(R36: `verifyConn`、`getToken`、`wrapProgress` 之 `cbProgress` 改經 `isCallbackFun` −3, `isCallbackFun.mjs` 內之 `isfun` +1; `destroyStreamRead` 之行數不變)
 rg -n "^\s*[^/\s*].*\b(isobj|iseobj|isarr|isstr|isestr|isfun|ispm|isbol|isp0int|ispint|isWindow|haskey)\(" src --glob "*.mjs"
 ```
 
@@ -1682,10 +1684,10 @@ A 類之下游判斷函數呼叫(皆位於上列探針之後,或消費其結果,
 
 | # | 站點 | 判定值之來源 | 處置 |
 |---|---|---|---|
-| B1 | `WConverhpServer.mjs:878`、`891`、`904`、`914`、`930`、`936`、`944`、`953`、`971`、`1003`、`1006`、`1019`(建構子選項檢核 `ispint`/`isbol`/`isestr`/`isfun`/`isarr`/`isp0int`,共 12 行) | 使用端之建構選項 | 無效值通道(取預設,或 R26 之收緊並告知);`verifyConn` 非函數 → 拒絕全部 API + 事件(`:971` 之 try 於 1.9.69 起冗餘,依死碼處置不刪);`api-hostileValueProbe` 之「建構選項為不可讀值」(8 選項 × 5 形狀) |
-| B2 | `WConverhpClient.mjs:297`、`303`、`318`、`326`、`347`、`354`、`361`、`368`、`375`(建構子選項 9 行)、`:433`(`cbProgress` 之 `isfun`)、`:606`(`headers` 之 `isobj`)、`:626`(`retry`)、`:1485`(`fdDownload`)、`:1505`(`downloadByManager`),共 14 行 | 呼叫端之選項與參數 | 同上(取預設或入口拒絕 + 一則事件);修前 `cbProgress`、`opt.headers` 為不可讀值時以原生 `TypeError` 拒絕(0 則事件),修後取預設;`api-hostileValueProbe` 之「建構選項」「W-20」 |
+| B1 | `WConverhpServer.mjs:878`、`891`、`904`、`914`、`930`、`936`、`944`、`953`、`971`、`1003`、`1006`、`1019`(建構子選項檢核 `ispint`/`isbol`/`isestr`/`isfun`/`isarr`/`isp0int`,共 12 行) | 使用端之建構選項 | 無效值通道(取預設,或 R26 之收緊並告知);`verifyConn` 非函數 → 拒絕全部 API + 事件(2026-12-03 起改經 `isCallbackFun`, R36, 原 `:971` 之 try 隨之移除);`api-hostileValueProbe` 之「建構選項為不可讀值」(8 選項 × 5 形狀) |
+| B2 | `WConverhpClient.mjs:297`、`303`、`318`、`326`、`347`、`354`、`361`、`368`、`375`(建構子選項 9 行)、`:433`(`cbProgress` 之 `isfun`)、`:606`(`headers` 之 `isobj`)、`:626`(`retry`)、`:1485`(`fdDownload`)、`:1505`(`downloadByManager`),共 14 行 | 呼叫端之選項與參數 | 同上(取預設或入口拒絕 + 一則事件);修前 `cbProgress`、`opt.headers` 為不可讀值時以原生 `TypeError` 拒絕(0 則事件),修後取預設;`api-hostileValueProbe` 之「建構選項」「W-20」。2026-12-03 起 `getToken` 與 `cbProgress` 兩行改經 `isCallbackFun`(R36),不在 `isfun` 盤點內 |
 | B3 | `WConverhpServer.mjs:1161` `ispm(m)`(verifyConn 之回傳值) | 應用端 | 修前修後同(差分探測 `S1` 18 格〔9 形狀 × 2 路由〕逐格相同:`ispm` 於 1.9.68 已內含 try) |
-| B4 | `WConverhpServer.mjs:453` `destroyStreamRead`(`isfun(v.pipe) && isfun(v.destroy)` 包在 try 內) | 應用端之 streamRead | 修前修後同(不可讀者不銷毀,無串流可銷毀) |
+| B4 | `WConverhpServer.mjs` `destroyStreamRead`(2026-12-03 起為 `hasPipe(v) === true` 且 `chkReadable(d) === '' && isfun(d)`, 包在 try 內; R36) | 應用端之 streamRead | 不可讀者不銷毀, 無串流可銷毀(維持原口徑; wsemi 1.9.96 起 `isfun` 對不可讀之函數回 `true`, 若不改判即呼叫 `destroy`) |
 
 *C 類:判定值非應用端/呼叫端所交(請求本體/標頭/查詢字串經 JSON 解析之值、axios 回應、本套件自產值),不可能為不可讀值,不適用*
 
@@ -1698,7 +1700,7 @@ A 類之下游判斷函數呼叫(皆位於上列探針之後,或消費其結果,
 
 **舊字面盤點(W-20,2026-11-19)**:以舊行為之字面對 `src/`、`test/` 各 Grep 一次:`Object('`、`new String(`、`new Number(`、`new Boolean(`、`包裝物件`——改動前 `src/` 0 命中、`test/` 0 命中(改動後 `test/` 新增 `api-hostileValueProbe.test.mjs` 之 W-20 案使用 `new String(`、`new Number(`)。故無既有程式倚賴「包裝物件被判為字串/數值/布林」,受影響者僅上表 B 類與 A 類中對包裝物件之處置(視同非該型別之值)。
 
-**判準**:A 類 5/5 已套;B 類 4 站點無防線倚賴,不補探針(理由如上);C 類不適用;刻意不套 0。**已知差異(不補)**:①accessor 或 `toJSON` 回傳之「讀標籤即拋錯」物件(見已知限制 L4)。②僅 `has` 陷阱拋錯之 Proxy 於 `streamRead`(及其 `pipe`)——1.9.68 經 lodash `isString`/`isFunction` 之 `in` 運算子判定失敗(`invalid streamRead`),現定義為可讀,與一般物件同走 JSON 具體化(通常為 `fileSize mismatch`);理由:該形狀其餘行為全正常、JSON 序列化亦不讀 `has`,探針納入 `in` 則於序列化站點使「舊版照常成功」之 `has` 陷阱 Proxy 轉為失敗(與「上列以外之行為不變」相違)。
+**判準**:A 類 5/5 已套;B 類 4 站點無防線倚賴,不補探針(理由如上);C 類不適用;刻意不套 0。**已知差異(不補)**:①accessor 或 `toJSON` 回傳之「讀標籤即拋錯」物件(見已知限制 L4)。②僅 `has` 陷阱拋錯之 Proxy 於 `streamRead` 本身——1.9.68 經 lodash `isString` 之 `in` 運算子判定失敗(`invalid streamRead`),現定義為可讀,與一般物件同走 JSON 具體化(通常為 `fileSize mismatch`);其作為 `pipe` 之**函數** Proxy 者自 wsemi 1.9.96 起 `isfun` 為 `true` → 像串流 → `invalid streamRead`(R36);理由:該形狀其餘行為全正常、JSON 序列化亦不讀 `has`,探針納入 `in` 則於序列化站點使「舊版照常成功」之 `has` 陷阱 Proxy 轉為失敗(與「上列以外之行為不變」相違)。
 
 **機械化保護**:`test/unit-probeReadable.test.mjs`(探針之定義 S1–S6 與 L4:原始值、一般值、不可讀形狀、原因非空、ownKeys/getOwnPropertyDescriptor 陷阱、深探走訪與淺探不走訪、1000 層與 10 萬層、無副作用〔accessor、`toJSON`、方法、原型上之 getter〕、不展開二進位〔2 千萬位元組即時完成且不對二進位呼叫 `ownKeys`〕、函數值不展開、**序列化器不會走到者不展開〔有 `toJSON` 者、`Date`、`Error`、`DOMException`、陷阱代理〕**、循環與共享、`has` 陷阱為可讀、**可讀之值經 `encodeStrict` 與經 `obj2u8arr` 嚴格模式逐位元組相同〔13 種〕**、`encodeStrict` 之 `toJSON` 只一次、L4 已知限制之鎖定)、`test/api-hostileValueProbe.test.mjs`(行為表:A1–A5 之全部注入點 × 形狀,另 W-20、前端呼叫參數〔`cbProgress`、`opt.headers`、`opt.fdDownload`、`upload` 之 `input`、`getToken` 回傳〕與前後端建構選項〔含 `corsOrigins` 停用 CORS 與 `useInert` 告知之斷言〕)、`test/unit-ruleSites.test.mjs`(R3 之站點收斂、`encodeStrict` 內探針先於序列化、三處各恰一次呼叫、`hasPipe` 先探針再 `isfun`、帳本須含 R32)。**分辨力**(2026-11-19):修前(改動前 src + wsemi 1.9.69)`api-hostileErrorValues` 2 紅、`api-hostileValueProbe` 58 紅(A1 4、A2 2、A3 12、A4 28、A5 12);以 wsemi 1.9.68 跑現碼,探針相關案(A1–A5、`unit-probeReadable`)全綠、W-20 11 案與選項/呼叫參數 67 案轉紅(鎖的是 1.9.69 起之語意);變異 16／16 擊殺(探針之定義 8 項、三站點各自不探針 3 項、三個序列化站點各自繞過 `encodeStrict` 3 項、`hasPipe` 回 `false`、不深探、不先探),詳見 `sgud/state/state.md`。獨立複審(sonnet 子代理,唯讀)指出之假陽性(有 `toJSON` 者、`Date`、`Error` 之子圖被展開)已修並補差分測試。
 
@@ -1813,6 +1815,46 @@ grep -n '"wsemi"' package.json      # 下限不得低於 ^1.9.88
 
 ---
 
+### R36 使用端交來之函數型值:回呼型選項經 `isCallbackFun`,下載串流之清理經 `hasPipe` 與可讀之 destroy(2026-12-03)
+
+**狀態:2026-12-03 新立並套用(hp844 輪;wsemi 1.9.96 之 `isfun` 改以 `typeof` 判定),缺口 0**
+
+**背景**:wsemi 1.9.96 起 `isfun` 即 `typeof v === 'function'`。與 1.9.95 之差(以差分實測,非僅其發布說明所列兩類):已撤銷之函數 Proxy、async generator 函數、**讀 `Symbol.toStringTag` 即拋之函數**、**`get`／`has` 陷阱拋錯之函數 Proxy**、偽標籤非函數之函數,皆由 `false` 變 `true`。本套件原以 `isfun` 判使用端之回呼,其中讀標籤即拋之 `verifyConn` 由「全部拒絕」變為「放行」。
+
+**規則**
+1. 回呼型值(`verifyConn`、`getToken`、`cbProgress`、`onTrace`)一律以 `src/isCallbackFun.mjs` 判定:可讀(wsemi `chkReadable`)、`typeof` 為 `function`、且非 async generator 函數。不得直接以 `isfun` 判使用端之回呼。不可用者走各站點既有之「非函數」處置:`verifyConn` 拒絕全部 API + 一則建構期事件(R26)、`getToken` 取預設 `''`、`cbProgress` 視為未給(R9)、`onTrace` 不通知(R30);四者皆**不呼叫**該值。`onTrace` 須先判再以 `getTrace({ onTrace })` 交 wsemi,不得以整份 `opt` 直交(其以 `isfun` 判定)。
+2. **async generator 函數視為非函數**:呼叫只回傳 `AsyncGenerator` 物件、函式本體不執行 —— `verifyConn` 永遠得不到 `true`(靜默全拒、0 則事件)、`getToken` 送出 `Bearer [object AsyncGenerator]`、`cbProgress` 不執行。此為回呼之可用性判定(呼叫後須能取得結果),不是為舊呼叫端保留之相容層。
+3. **不可讀者視為非函數**(R32;dspec〈輸入參數之檢測機制〉V11);只壞 `has` 陷阱之函數 Proxy 為可讀(R32),偽標籤之函數 `typeof` 為 `function`、屬函數(dspec §3.6 F1)。
+4. 下載串流之 `pipe` 辨識(`hasPipe`)問的是「是否可呼叫」,以 `typeof`(`isfun`)判定:async generator 之 `pipe` 屬可呼叫 → 像串流 → `invalid streamRead`;不可讀者回 `null`(R32 A5)。
+5. `destroyStreamRead` 只對 `hasPipe(v) === true` 且 `destroy` 為可讀之函數者呼叫(R32 B4:不可讀者不銷毀);`destroy` **只讀一次**,以 `Reflect.apply(d, v, [])` 呼叫判定過之值(dspec〈輸入參數之檢測機制〉K4)。
+6. **刻意不套**:①sync generator 函數(`function*`)與 `class`:其處置未隨 wsemi 變更(改版前後皆視為函數;sync generator 作為 `verifyConn` 時靜默全拒,`class` 呼叫即拋)——是否拒收待裁示;②`opt.funLog`(經 wsemi `getDiag`,以 `typeof` 判定,本次未變);③`ev.on` 之監聽器(eventemitter3 自行檢查);④套件內部傳入之函數(`opt.diag`、`funThen`、合併佇列之 `funConsume`／`funLog`)與 axios 回應之 `resume`(Node 下宿主以共用 axios 之攔截器改寫它屬已知限制 L1)。
+7. **已知限制**:①async generator 之辨識依型別標籤(`[object AsyncGeneratorFunction]`):自設其他標籤之 async generator 仍被視為可用、自設該標籤之一般函數被視為不可用——兩者之處置與改版前(lodash 依標籤判型)相同;②上傳之雜湊經 wsemi `getFileXxHash`,其 `isblob` 自 1.9.96 起以 `Blob.prototype.size` 存取器判定:全域 `Blob` 為不做品牌檢查之 polyfill 之執行環境,前端上傳於雜湊階段拒絕、伺服端略過切片(瀏覽器與 Node 之原生 `Blob` 不受影響;屬 wsemi 第 836 項之設計,本套件不繞過)。
+
+**盤點指令**
+```bash
+rg -n "isCallbackFun\(" src --glob "*.mjs"   # 呼叫 4(client 之 getToken、wrapProgress 之 cb、onTrace; server 之 verifyConn)+ 定義 1
+rg -n "getTrace\(opt\)" src --glob "*.mjs"    # 須為空
+rg -n "\bisfun\(" src --glob "*.mjs"         # 程式碼行: client 1、server 4、managerMergeSlices 3、isCallbackFun 1(unit-ruleSites R36 以各檔數釘住; 註解內之字樣不計)
+```
+
+**站點表**
+
+| 站點 | 值之來源 | 判定 | 不可用／不確定時 | 測試 |
+|---|---|---|---|---|
+| server `verifyConn` | 使用端建構選項 | `isCallbackFun` | 全部拒絕 + 一則建構期事件 | `api-callbackOptions` S3、`api-optionsFailClosed`、`api-hostileValueProbe` |
+| client `getToken` | 使用端建構選項 | `isCallbackFun` | 預設 `()=>''` | `api-callbackOptions` S1、`api-hostileValueProbe` |
+| client `ctx.wrapProgress` 之 `cb`(三個公開方法之 `cbProgress`) | 呼叫端 | `isCallbackFun` | 視為未給 | `api-callbackOptions` S2、`api-hostileValueProbe` |
+| client `opt.onTrace` | 使用端建構選項 | `isCallbackFun`,可用者以 `getTrace({ onTrace })` | 不通知(`trace` 為 null) | `api-callbackOptions` S5、`api-clientTrace` |
+| server `hasPipe` | 應用端 `streamRead.pipe` | `probeReadable` + `isfun` | `null` → `invalid streamRead` | `api-hostileValueProbe` A5、`api-callbackOptions` S4 |
+| server `destroyStreamRead` | 應用端 `streamRead` | `hasPipe === true` + `chkReadable(d)` + `isfun(d)`,呼叫 `d` 本身 | 不銷毀 | `api-callbackOptions` S4 |
+| client `drainResponse`、server `responseU8aStreamWithError`／`procApp`、`managerMergeSlices` 三處 | axios 回應、套件自傳 | `isfun` | — | 不屬本條(規則 6 ④) |
+
+**可讀性之判定來源**:本條用 wsemi `chkReadable`(淺探),與本套件 `probeReadable` 之淺探同義(`unit-isCallbackFun` 對全部形狀鎖兩者一致)。`probeReadable` 是否收斂為 `chkReadable` 列 `sgud/feedback/feedback.md`。
+
+**分辨力**(2026-12-03):修前(改前 src + wsemi 1.9.96)`api-callbackOptions` 75 案 42 紅;改前 src + wsemi 1.9.95 跑同一檔為 60 綠 15 紅,紅者為「只壞 `has` 陷阱／偽標籤之函數」作為四種回呼(12 案)、「async generator／`has` 陷阱函數作為 `pipe`」(2 案)與「`destroy` 只讀一次」(1 案)——即本輪相對上一版行為之差異全集(依本檔所列之形狀);修後全綠。變異 17／17 殺死(`isCallbackFun` 之 `chkReadable` 與第二次讀取之 `try/catch` 互為備援:單拿前者只被「讀到第二次」之前提斷言殺死,成對移除則 27 案紅)。
+
+---
+
 ## 已知限制(2026-10-14 起;本套件刻意不修或不在本 repo 修者)
 
 | # | 限制 | 理由與處置 |
@@ -1838,6 +1880,10 @@ grep -n '"wsemi"' package.json      # 下限不得低於 ^1.9.88
 | 2026-11-19 | 建構選項(前端 `apiName`/`getToken`/`tokenType`/`sizeSlice`/`timeout`/`retry*`/`onTrace`/`url`、伺服端 `apiName`/`useInert`/`pathStaticFiles`/`pathUploadTemp`/`tokenType`/`sizeSlice`/`sizeMsg`/`corsOrigins`/`delayForSlice`)或呼叫參數(`cbProgress`、`opt.headers`、`opt.fdDownload`)為已撤銷之 Proxy、拋錯之 `Symbol.toStringTag` 等不可讀值 | 建構子或入口拋出原生 `TypeError`(判斷函數拋錯逸出;前端之 `cbProgress`/`opt.headers` 為不拋出之拒絕,值為該 `TypeError`、0 則事件) | 依「無效值」之既有契約處置:取預設,或 R26 之收緊並告知(`useInert`、`corsOrigins` 發一則事件),`fdDownload` 入口拒絕 + 一則事件;建構子不拋(R11) | 依賴「不可讀選項使建構子拋出」者(wsemi 1.9.69 之判斷函數回布林所致,非本套件主動變更) |
 | 2026-11-19 | 包裝物件(`new String`/`new Number`/`new Boolean`)作為下載欄位(`filename`/`fileType`/`fileSize`)、`streamRead`、建構選項、`fdDownload` | 被視為字串/數值/布林(舊判斷函數收包裝物件):`/dw` 檔名等被接受;`streamRead` 之 String 包裝物件以其原始值為本體 | 視同非該型別之值(W-20):必要欄位 `invalid <欄位>`、選用之 `/dwgf` filename 視為未給、選項取預設、`fdDownload` 拒絕;`streamRead` 之 String 包裝物件走物件之 JSON 具體化(本體為 `"abc"` 含引號) | 以包裝物件交出上列值者(本套件 `src/`、`test/` 改動前 0 處) |
 | 2026-11-19 | 應用端交出之值含 `Symbol.toStringTag` 讀取即拋錯者(頂層或巢狀):execute 輸出與拒絕值、upload 合併消費結果、前端 `execute` 之 `input` | wsemi 1.9.69 之判斷函數不再拋錯,若無探針則被靜默序列化為其可見之鍵(宣稱成功) | 與 wsemi 1.9.68 行為相同:`output can not be serialized` / `input can not be serialized: unreadable value: …` + 一則事件(R32 之探針補回) | 無(本欄記錄「未變」,供對照) |
+| 2026-12-03 | `verifyConn`、`getToken`、`cbProgress`、`onTrace` 為只壞 `has` 陷阱之函數 Proxy,或偽造 `Symbol.toStringTag` 之函數(wsemi 1.9.96 起相依變更) | 視為非函數(取預設、拒絕或不通知) | 視為函數而使用(R32、dspec F1) | 實務上無(合成之形狀) |
+| 2026-12-03 | download 事件之 `streamRead.destroy` 為 accessor | 讀兩次,呼叫第二次讀到者 | 讀一次,呼叫判定過之值(dspec K4) | 實務上無 |
+| 2026-12-03 | download 事件之 `streamRead.pipe` 為 async generator 函數或只壞 `has` 陷阱之函數 Proxy | 不像串流 → JSON 具體化(通常 `fileSize mismatch`) | 像串流 → `invalid streamRead`(`streamRead must be a readable stream…`),並呼叫其 `destroy` | 實務上無(合成之形狀) |
+| 2026-12-03 | 已撤銷之函數 Proxy、async generator 函數、讀標籤即拋之函數、`get` 陷阱拋錯之函數 Proxy 作為上列回呼或下載串流之方法 | 同現行(非函數) | **未變**:`isfun` 於 wsemi 1.9.96 改為 `true`,本套件以 `isCallbackFun` 與可讀判定維持原行為(R36) | 無(本欄記錄「未變」,供對照) |
 
 ---
 
@@ -1868,6 +1914,18 @@ grep -n '"wsemi"' package.json      # 下限不得低於 ^1.9.88
 | C11 偵測等待 | 頁內以 `await` 公開 API 之結局為主;需等外部條件者以頁內輪詢(如 e2e-abort 之「等第一則事件」) | — |
 | C14 端點 | `HOST = '127.0.0.1'`;埠一律為實際埠(`portOf`) | e2e-download 之跨來源案例刻意以 `localhost` 製造不同 origin(該檔檔頭載明) |
 | 規格 `e2e埠與多套件同跑.md` E1～E8 | E1/E2/E3/E4/E5:**以作業系統配發取代「基準埠＋偵測占用＋換埠」**(主控 2026-11-05 裁示):沒有基準埠,故不存在「被占用」,也沒有衍生值要整組位移(本套件 e2e 為單一伺服器,頁面與 API 同源);本套件無依埠、依名稱、依命令列之下殺(伺服器在行程內,`stop()` 即釋放;全部下殺站點僅 `cp.kill()` ×3〔`api-clientAbort`、`api-hostLifecycle`、`unit-hostSideEffects`,對自己 spawn 之子行程的逾時兜底〕與 `loadTrial.mjs` 之 `stopBurners`〔手動負載工具,只殺自己起的壓力行程〕;`process.kill(pid, 0)` 僅為存在性探測)。E6:不印(埠由作業系統配發、失敗時由 `EADDRINUSE` 訊息載明埠)。E7:本套件 e2e 無標準圖、畫面不含埠(頁面為測試用空頁)。E8:全部測試之監聽埠(含 api 層)皆作業系統配發 | 唯一固定值:`api-optionsRange` 之「port 非法取預設 8080」需觀察 8080,改以攔截 `listen` 引數判斷、實際綁埠 0(見 R24) |
+
+### 改動範圍 → e2e 檔
+
+e2e 檔共 5:`e2e-abort`、`e2e-consoleNoValues`、`e2e-download`、`e2e-execute`、`e2e-upload`(皆經 `test/tools/e2e-setup.mjs`;瀏覽器端取自 `src/` 即時打包)。
+
+| 改動範圍 | 須跑之 e2e |
+|---|---|
+| `src/WConverhpClient.mjs`,或被其打包之模組(`isCallbackFun`、`encodeStrict`、`probeReadable`、`retryDelay`、`abortScope`、`sanitizeFilename`、`diagOpt`) | 全部 5 檔 |
+| `src/WConverhpServer.mjs`(伺服端核心) | 全部 5 檔 |
+| `src/managerMergeSlices.mjs`、`checkTotalHash`／`checkSlicesHash`／`mergeSlices`(`.mjs` 與 `.wk.umd.js`) | `e2e-upload`、`e2e-abort` |
+| `test/tools/e2e-setup.mjs`、`test/tools/ports.mjs`、相依升版、`toolg/` 建置設定 | 全部 5 檔 |
+| 其餘(`api-*`／`unit-*` 測試、`sgud/`、註解) | 無 |
 
 ### 專案特有機制
 

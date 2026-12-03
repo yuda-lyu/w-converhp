@@ -104,7 +104,8 @@ describe('unit-ruleSites', function() {
         //本條鎖的是「屬性讀取在 try 內」這件事, 與它住在哪個檔無關, 故錨點改取各自之函式區段
         let d = sect('destroyStreamRead')
         assert.strict.deepEqual(d !== '', true, 'server 內找不到 destroyStreamRead')
-        assert.strict.deepEqual(d.indexOf('try') < d.indexOf('isfun(v.pipe)'), true, 'destroyStreamRead 之 try 須包住屬性讀取(第四輪 #31 之修正)')
+        //2026-12-03(帳本 R36): pipe 之讀取改經 hasPipe(其內自有 try), destroy 讀入 d 後判定; 斷言之意不變: 屬性讀取須在 try 內
+        assert.strict.deepEqual(d.indexOf('try') > 0 && d.indexOf('try') < d.indexOf('hasPipe(v)') && d.indexOf('try') < d.indexOf('v.destroy'), true, 'destroyStreamRead 之 try 須包住屬性讀取(第四輪 #31 之修正)')
 
         let h = sect('hasPipe')
         assert.strict.deepEqual(h !== '', true, 'server 內找不到 hasPipe')
@@ -496,7 +497,7 @@ describe('unit-ruleSites', function() {
 
         //cbProgress: 保護只由 ctx.wrapProgress 擁有(send 與 sendDataSlice 各包一次), 不得再自行手寫保護
         assert.strict.deepEqual(countAll(c, /ctx\.wrapProgress\(/g), 2, 'R27 cbProgress 須經 ctx.wrapProgress(send、sendDataSlice 各一)')
-        assert.strict.deepEqual(countAll(c, /isfun\(cbProgress\)|cbProgressRaw|bCbProgressErr|bCbProgErr/g), 0, 'R27 不得於 ctx.wrapProgress 以外自行補預設或手寫進度保護')
+        assert.strict.deepEqual(countAll(c, /isfun\(cbProgress\)|isCallbackFun\(cbProgress\)|cbProgressRaw|bCbProgressErr|bCbProgErr/g), 0, 'R27 不得於 ctx.wrapProgress 以外自行補預設或手寫進度保護')
         let iSds = c.indexOf('let sendDataSlice = async(ctx, ')
         let iWrap = c.indexOf('cbProgress = ctx.wrapProgress(cbProgress)', iSds)
         let iFirstCall = c.indexOf('cbProgress({', iSds)
@@ -723,6 +724,29 @@ describe('unit-ruleSites', function() {
         assert.strict.deepEqual(n >= 1009088, true, `R35 package.json 之 wsemi 下限須 ≥ ^1.9.88(該版起 isPathInside 不於頂層匯入 path), 實得 ${ver}`)
     })
 
+    it('R36 使用端交來之函數型值: 回呼型選項經 isCallbackFun, 下載串流之清理經 hasPipe 與可讀之 destroy; isfun 之站點以各檔數釘住', function() {
+        //why: wsemi 1.9.96 起 isfun 以 typeof 判定, 不可讀之函數與 async generator 由 false 變 true ——
+        //直接以 isfun 判使用端之回呼即重現缺口(讀 Symbol.toStringTag 即拋之 verifyConn 由全拒變為放行)。行為面由 test/api-callbackOptions.test.mjs 與 test/unit-isCallbackFun.test.mjs 鎖
+        assert.strict.deepEqual(countAll(src.client, /isCallbackFun\((getToken|cb|onTrace)\)/g), 3, 'R36 client 之 getToken、wrapProgress 之 cb 與 onTrace 須經 isCallbackFun')
+        assert.strict.deepEqual(countAll(src.client, /getTrace\(opt\)/g), 0, 'R36 onTrace 不得以整份 opt 直交 getTrace(其以 typeof 判定, 略過可用性判定)')
+        assert.strict.deepEqual(countAll(src.server, /isCallbackFun\(verifyConn\)/g), 1, 'R36 server 之 verifyConn 須經 isCallbackFun')
+        //isfun 之允許站點(判使用端值者只有 hasPipe 與 destroyStreamRead; 其餘為套件內部或 axios 之值), 新增即須歸類
+        let allow = {
+            'WConverhpClient.mjs': 1, //drainResponse(axios 回應之 resume)
+            'WConverhpServer.mjs': 4, //hasPipe、destroyStreamRead、responseU8aStreamWithError 之 opt.diag(套件自傳)、procApp 之 funThen(套件自傳)
+            'managerMergeSlices.mjs': 3, //diagOf、funLog、funConsume(皆由伺服器傳入)
+            'isCallbackFun.mjs': 1,
+        }
+        let fds = fs.readdirSync('src').filter((v) => v.endsWith('.mjs'))
+        for (let fn of fds) {
+            assert.strict.deepEqual(countAll(readCode(`src/${fn}`), /\bisfun\(/g), allow[fn] || 0, `R36 src/${fn} 之 isfun 站點數不符`)
+        }
+        let d = sect('destroyStreamRead')
+        assert.strict.deepEqual(d.includes('hasPipe(v) === true'), true, 'R36 destroyStreamRead 須以 hasPipe 之確定判定認定串流')
+        assert.strict.deepEqual(d.includes('chkReadable(d) === \'\' && isfun(d)'), true, 'R36 destroyStreamRead 之 destroy 須先判可讀')
+        assert.strict.deepEqual(d.includes('Reflect.apply(d, v, [])') && !/v\.destroy\(/.test(d), true, 'R36 destroyStreamRead 須呼叫判定過之值, 不重讀 v.destroy')
+    })
+
     it('sgud/rule/rulebook.md 須存在且涵蓋本檔之全部規則', function() {
         //帳本自 2026-09-10 起獨立為 CLAUDE_rulebook.md(原位於 CLAUDE.md 之「規則帳本」一節), 2026-10-22 起依全域設定之 sgud 配置移至 sgud/rule/rulebook.md(納入 git 版控);
         //CLAUDE.md 只留工作規則與指向附檔之說明, 執行經驗另於 sgud/exp/experience.md
@@ -731,7 +755,7 @@ describe('unit-ruleSites', function() {
         assert.strict.deepEqual(doc.includes('# 規則帳本'), true, 'sgud/rule/rulebook.md 缺少標題')
         //第十二輪: 補 R19–R26(原清單只到 R18, R19–R25 缺頁不會紅 —— 與上述第十輪之教訓同型, B 卷 ③-6)
         //2026-10-13: 補 R27(前端中止之單一擁有者); 2026-10-29: 補 R30(計時器相關測試之同步點); 2026-11-19: 補 R31(原清單漏列)與 R32(不可讀值之探針); 2026-11-24: 補 R33(診斷輸出經單一出口、不印資料值)
-        for (let r of ['### R1 ', '### R2 ', '### R3 ', '### R4 ', '### R4b ', '### R4c ', '### R5 ', '### R6 ', '### R7 ', '### R8 ', '### R9 ', '### R10 ', '### R11 ', '### R12 ', '### R13 ', '### R14 ', '### R15 ', '### R16 ', '### R17 ', '### R18 ', '### R19 ', '### R20 ', '### R21 ', '### R22 ', '### R23 ', '### R24 ', '### R25 ', '### R26 ', '### R27 ', '### R28 ', '### R29 ', '### R30 ', '### R31 ', '### R32 ', '### R33 ', '### R35 ']) {
+        for (let r of ['### R1 ', '### R2 ', '### R3 ', '### R4 ', '### R4b ', '### R4c ', '### R5 ', '### R6 ', '### R7 ', '### R8 ', '### R9 ', '### R10 ', '### R11 ', '### R12 ', '### R13 ', '### R14 ', '### R15 ', '### R16 ', '### R17 ', '### R18 ', '### R19 ', '### R20 ', '### R21 ', '### R22 ', '### R23 ', '### R24 ', '### R25 ', '### R26 ', '### R27 ', '### R28 ', '### R29 ', '### R30 ', '### R31 ', '### R32 ', '### R33 ', '### R35 ', '### R36 ']) {
             assert.strict.deepEqual(doc.includes(r), true, `sgud/rule/rulebook.md 缺少 ${r.trim()}`)
         }
         assert.strict.deepEqual(doc.split('**盤點指令**').length - 1 >= 4, true, 'sgud/rule/rulebook.md 之盤點指令數不足')

@@ -20,6 +20,7 @@ import ispint from 'wsemi/src/ispint.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
+import chkReadable from 'wsemi/src/chkReadable.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
 import cint from 'wsemi/src/cint.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
@@ -37,6 +38,7 @@ import encodeRfc5987 from './encodeRfc5987.mjs'
 import probeReadable from './probeReadable.mjs'
 import encodeStrict from './encodeStrict.mjs'
 import pickDiagOpt from './diagOpt.mjs'
+import isCallbackFun from './isCallbackFun.mjs'
 import mmg from './managerMergeSlices.mjs'
 // import checkTotalHash from './checkTotalHash.mjs'
 import checkTotalHash from './checkTotalHash.wk.umd.js'
@@ -126,8 +128,10 @@ function isValidHeaderValue(name, value) {
  *
  * why try 須包住屬性讀取本身: 應用端物件之 pipe 可為會拋錯之 getter 或 Proxy trap(帳本 R1)
  *
- * why 讀到之 pipe 值須先經探針(帳本 R32): pipe 本身可為已撤銷之 Proxy 或拋錯之 Symbol.toStringTag 之物件。
- * wsemi 之 isfun 自 1.9.69 起對此類值回 false 而不拋錯, 若不先探, 其會被判成「確定不像串流」(false)而走具體化路徑, 與「判定失敗」(null)混為一談
+ * why 讀到之 pipe 值須先經探針(帳本 R32): pipe 本身可為已撤銷之 Proxy 或拋錯之 Symbol.toStringTag 之值。
+ * wsemi 之 isfun 自 1.9.96 起以 typeof 判定(不讀標籤、不拋錯): 若不先探, 不可讀之函數會被判成「確定像串流」, 不可讀之物件會被判成「確定不像串流」, 皆與「判定失敗」(null)混為一談
+ *
+ * pipe 之可呼叫以 typeof 判定: async generator 函數亦屬可呼叫而像串流(帳本 R36)
  *
  * @param {*} v 輸入任意值
  * @returns {Boolean|null} 回傳三態判定
@@ -447,6 +451,7 @@ function validDownloadField(name, v) {
  * 清理應用端交出之串流
  *
  * 只對「像串流(有pipe)且可destroy」者呼叫, 不對任意值(Buffer、字串、數值、plain object)盲呼叫destroy
+ * 「像串流」取 hasPipe 之確定判定(true): pipe 不可讀而判定失敗(null)者不銷毀; destroy 須為可讀之函數(帳本 R32、R36)
  *
  * why try須包住屬性讀取本身而非只包v.destroy(): 應用端物件之pipe/destroy可能是會拋錯之getter或Proxy trap,
  * 只包v.destroy()時該例外會逸出handler, hapi只能回裸HTTP 500且伺服器不發error事件 —— 與本函數要收斂之情形同型
@@ -457,8 +462,11 @@ function validDownloadField(name, v) {
  */
 function destroyStreamRead(v) {
     try {
-        if (v && isfun(v.pipe) && isfun(v.destroy)) {
-            v.destroy()
+        if (v && hasPipe(v) === true) {
+            let d = v.destroy //只讀一次: 判定之值即呼叫之值(dspec〈輸入參數之檢測機制〉K4); accessor 每次可回不同值
+            if (chkReadable(d) === '' && isfun(d)) {
+                Reflect.apply(d, v, []) //以串流物件為接收者
+            }
         }
     }
     catch (err) {}
@@ -476,9 +484,9 @@ function destroyStreamRead(v) {
  * 於包入協定外殼前先把這三種值轉為null(與procApp對output已有之處置一致), 協定鍵遂於結構上不可能消失,
  * 不需encode後再decode回來檢查(大輸出之代價加倍)
  *
- * 型別以 typeof 判定, 不用 wsemi 之 isfun(與 procApp 同一規則, 帳本 R6、R29): 本函數檢視之值含**應用端之拒絕值**(replyPacket 之 out.error),
- * 可為任意值; isfun(lodash 之 isFunction)讀 Symbol.toStringTag 並觸發 Proxy 之 has 陷阱, 已撤銷之 Proxy 或拋錯之 toStringTag getter 即拋,
- * 例外逸出 handler 而回裸 HTTP 500 且 0 則事件(審計 run01 實測)。typeof 對任何值皆不拋; 無法序列化之惡意值交由其後 encodeOut 之嚴格模式收斂為錯誤封包 + 一則事件
+ * 型別以 typeof 判定(與 procApp 同一規則, 帳本 R6、R29), 同時判 function 與 symbol: 本函數檢視之值含**應用端之拒絕值**(replyPacket 之 out.error),
+ * 可為任意值; 判定不得讀其 Symbol.toStringTag 或觸發 Proxy 之陷阱(原以 wsemi 當時之 isfun 檢視, 已撤銷之 Proxy 或拋錯之 toStringTag getter 即拋,
+ * 例外逸出 handler 而回裸 HTTP 500 且 0 則事件, 審計 run01 實測)。typeof 對任何值皆不拋; 無法序列化之惡意值交由其後 encodeOut 之嚴格模式收斂為錯誤封包 + 一則事件
  *
  * @param {*} v 輸入協定鍵之值
  * @returns {*} 回傳可安全序列化之值
@@ -716,7 +724,7 @@ function callApp(ev, evEmit, name, args, pm, funError) {
  * @param {String} [opt.tokenType='Bearer'] 輸入token類型字串，預設'Bearer'
  * @param {Integer} [opt.sizeSlice=1024*1024] 輸入切片上傳檔案之切片檔案大小整數，單位為Byte，預設為1024*1024。須與前端之sizeSlice一致，伺服器以此為單一切片請求(/slc)之本體上限並據以判定切片是否完整，check-total-hash會回傳此值供前端比對，不一致時前端upload會以sizeSlice mismatch訊息終止
  * @param {Integer} [opt.sizeMsg=100*1024*1024] 輸入單次請求本體大小上限整數，單位為Byte，預設為100*1024*1024。適用於除切片上傳(/slc)外之各API(/main、/ulctr、/dwgfn、/dw)，此類請求須將整個本體讀入記憶體，超過上限會回應413且不觸發execute/upload/download事件(請求帶Content-Length者於進入路由前即被拒，亦不觸發verifyConn與handler事件；無Content-Length之chunked本體則須讀入後才能判定，故verifyConn與handler事件已觸發)；切片上傳之單次請求上限為sizeSlice，大檔案總大小不受此限制，請改用upload
- * @param {Function} [opt.verifyConn=()=>{return true}] 輸入呼叫API時檢測函數，可為sync或async函數，回傳(或resolve)嚴格等於true才放行，回傳其他值、拋錯或reject一律視為不通過而回應permission denied，預設()=>{return true}。未給(undefined或null)時全部放行；有給但非函數(如false、字串、物件)時本套件之API一律拒絕(permission denied)並發一則error事件，不會退回全部放行。作用於本套件之API，不作用於靜態檔案(見useInert)
+ * @param {Function} [opt.verifyConn=()=>{return true}] 輸入呼叫API時檢測函數，可為sync或async函數，回傳(或resolve)嚴格等於true才放行，回傳其他值、拋錯或reject一律視為不通過而回應permission denied，預設()=>{return true}。未給(undefined或null)時全部放行；有給但非函數(如false、字串、物件)時本套件之API一律拒絕(permission denied)並發一則error事件，不會退回全部放行；async generator函數(async function*，呼叫只回傳AsyncGenerator物件而永遠得不到true)與讀取即拋錯之值(如已撤銷之Proxy、讀Symbol.toStringTag即拋之函數)亦屬非函數，同此處置且不會被呼叫。作用於本套件之API，不作用於靜態檔案(見useInert)
  * @param {Array} [opt.corsOrigins=['*']] 輸入允許跨域網域陣列，若給予['*']代表允許全部('*'須單獨出現)，預設['*']。給予單一字串時視為只含該網域之陣列；給予false或[](含只有空字串者)代表停用跨域：不回應CORS標頭，瀏覽器無法跨來源讀取回應(伺服器端之存取控制仍由verifyConn決定)；陣列中之空字串會被忽略。給予其他值、或hapi不接受之陣列(如含非字串元素、'*'與其他網域並存)時同樣停用跨域並發一則error事件，不會退回允許全部，建構時亦不拋出。給予serverHapi時不作用(跨域由外部伺服器決定)，若仍有給予則發一則error事件告知。回應一律以Access-Control-Expose-Headers曝露Return-Type、Return-Msg、Return-Retryable、Content-Disposition四個標頭，使前端(browser)與API不同源時download仍可讀取成敗與檔名
  * @param {Integer} [opt.delayForSlice=100] 輸入切片上傳檔案API用延遲響應時間，單位ms，預設100
  * @param {Boolean} [opt.logDetail=false] 輸入診斷輸出是否於console改輸出遮罩後之細節，須為true才生效，預設false。本套件於console之診斷輸出(應用端監聽器或verifyConn拋錯、本體接收中斷、切片寫入失敗、合併失敗、啟動/路由註冊/停止失敗、無效選項等)預設一律只輸出固定詞彙與安全摘要(錯誤類別與代碼、第幾片/共幾片、型別與鍵名形狀)，不輸出錯誤訊息原文、堆疊、請求內容(如queueId、packageId)與伺服器路徑；細節仍以error事件通知應用端(不受本選項影響)。true時改輸出經wsemi遮罩(憑證鍵名之值與token=值等憑證樣式)後之細節，其餘內容原樣，故不宜長期開啟
@@ -968,7 +976,7 @@ function WConverhpServer(opt = {}) {
     //verifyConn, 存取控制選項(帳本 R26): 未給依預設全部放行; 有給但非函數者本套件之 API 一律拒絕並告知(errsOpt; 靜態檔不經 verifyConn, 不受影響)
     //why 不沿用其他選項之「無效取預設」: 本選項之預設是最寬鬆之值, 給錯(false、字串、物件)即退回全放行 —— 使用端以為設了關卡, 實際完全沒擋且 0 則事件;
     //而同一道關卡之回傳值本就只認 === true(見 checkConn), 型別判定卻放寬, 兩層規則相反。建構期失敗不拋出(帳本 R11), 故以「拒絕 + 事件」表達
-    //判定包 try: isfun 經 lodash 之 baseGetTag 會觸發 Proxy 之 has/get trap, 拋錯或已撤銷之 Proxy 會使建構子同步拋出(實測第十二輪 A 卷 ①-9), 一律視為無效
+    //可用性判定(帳本 R36, 判定永不拋錯): async generator 函數永遠回不了 true, 不可讀之值呼叫即拋或讀不出型別, 皆屬無效
     let verifyConn = get(opt, 'verifyConn')
     if (verifyConn === undefined || verifyConn === null) {
         verifyConn = () => {
@@ -976,12 +984,7 @@ function WConverhpServer(opt = {}) {
         }
     }
     else {
-        let bFun = false
-        try {
-            bFun = isfun(verifyConn)
-        }
-        catch (err) {}
-        if (!bFun) {
+        if (!isCallbackFun(verifyConn)) {
             errsOpt.push('invalid verifyConn: must be a function (sync or async), all API requests will be denied')
             verifyConn = () => {
                 return false
@@ -1220,7 +1223,7 @@ function WConverhpServer(opt = {}) {
 
                 //function/symbol: JSON 對其靜默丟鍵而非拋錯, 故 encodeOut 之嚴格模式抓不到 —— 原本 execute 得 invalid msg.output 且兩端 0 則事件,
                 //合併消費之 .ro 缺鍵而同一 queueId 重送再呼叫應用端(實測第十輪 A8); JSDoc 明載「不能序列化者回錯誤封包並發error事件」, 於此兌現
-                //以 typeof 判定而不用 wsemi 之 isfun: 後者經 Object.prototype.toString.call, 會觸發應用端值之 Symbol.toStringTag getter
+                //以 typeof 判定: 不得讀應用端值之 Symbol.toStringTag, 且須同時判 function 與 symbol
                 let tp = typeof output
                 if (tp === 'function' || tp === 'symbol') {
                     pm.reject('output can not be serialized') //settle 排在回報之前(帳本 R10 之結構層)
