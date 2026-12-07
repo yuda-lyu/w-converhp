@@ -113,7 +113,7 @@ w-serv-hapi 之 agent 提出四項,四項事實逐條對過 `file:line` 全屬�
 
 **E50 報告裡的計數要由腳本產生,手寫的數字也會錯** —— 2026-10-14 審計 run01
 
-審計回應初稿寫「真 Server+Client 36 格」,`role-writer-validate` 之 L2 腳本自輸出檔取值得 34 —— 同一個錯散在全盤、回應、交接三份共 7 處;方案之行數(+9/−4 等)亦為目測,`git diff --no-index --numstat` 實為 +12/−6。動作:報告中的每個計數(格數、則數、列數、行數)都要能指到一支重跑得出它的腳本(本輪 `tmp/cancelled/validate_claims.mjs`、`matrix_count.mjs`);抓到一處就以 `grep -noE "[0-9]+ ?(格|則|次|處|項|列)"` 掃同類。
+審計回應初稿寫「真 Server+Client 36 格」,`role-writer-for-validate` 之 L2 腳本自輸出檔取值得 34 —— 同一個錯散在全盤、回應、交接三份共 7 處;方案之行數(+9/−4 等)亦為目測,`git diff --no-index --numstat` 實為 +12/−6。動作:報告中的每個計數(格數、則數、列數、行數)都要能指到一支重跑得出它的腳本(本輪 `tmp/cancelled/validate_claims.mjs`、`matrix_count.mjs`);抓到一處就以 `grep -noE "[0-9]+ ?(格|則|次|處|項|列)"` 掃同類。
 
 - **帳本先行時,盤點指令之「須為 N」寫在程式之前**(run02 補記):實作時加上之說明註解與 JSDoc 會改變裸跑之計數 —— 收尾依帳本維護規則 3 重掃,R29 兩條即不符:`git grep "response.status"` 另命中 `classifyFailure` 之 `response.statusText` 與 2 行註解、`git grep "validateStatus"` 另命中 JSDoc。改為帶程式碼特有字元之樣式(`response\.status'`、`validateStatus:`),與 `unit-ruleSites` 之正規式一致。**帳本之指令要在程式定稿後實跑一次,輸出與「須為 N」對上才算寫完**。
 
