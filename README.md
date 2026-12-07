@@ -8,8 +8,25 @@ An operator for hapi in nodejs and browser.
 [![npm download](https://img.shields.io/npm/dm/w-converhp.svg)](https://npmjs.org/package/w-converhp)
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-converhp.svg)](https://www.jsdelivr.com/package/npm/w-converhp)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-converhp/WConverhpServer.html).
+## 定位
+Hapi伺服端與前端(瀏覽器或Node.js)之間的資料控制與傳輸器
+
+## 何時用 / 不適用
+- 適用:瀏覽器或Node.js前端以HTTP呼叫Node.js伺服端函數並取得結果(含二進位資料)
+- 適用:大檔切片上傳與串流下載(上傳與Node.js下載可回報進度;瀏覽器下載預設交由瀏覽器下載管理器,不回報)
+- 適用:以`verifyConn`對每次API請求驗證權杖(靜態檔案不經此函數)
+- 不適用:需要伺服端主動推播或長連線,請用`w-converws`或`w-conversi`
+- 不適用:只需把伺服端函數映射到前端呼叫,可用`w-comor-hapi`;需要前後端資料同步請用`w-serv-webdata`或`w-serv-hapi`
+
+## API 一覽
+<!-- wpt:api:start files=WConverhpServer.mjs,WConverhpClient.mjs -->
+
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| WConverhpServer | [opt], [opt.port], [opt.useInert], [opt.pathStaticFiles], [opt.pathUploadTemp], [opt.apiName], [opt.tokenType], [opt.sizeSlice], [opt.sizeMsg], [opt.verifyConn], [opt.corsOrigins], [opt.delayForSlice], [opt.logDetail], [opt.funLog], [opt.serverHapi] | 建立Hapi伺服器 |
+| WConverhpClient | opt, [opt.url], [opt.apiName], [opt.getToken], [opt.tokenType], [opt.sizeSlice], [opt.timeout], [opt.retryMain], [opt.retryUpload], [opt.retryDownload], [opt.onTrace], [opt.logDetail], [opt.funLog] | 建立Hapi使用者(Node.js與Browser)端物件 |
+
+<!-- wpt:api:end -->
 
 ## Parts
 `w-converhp` includes 2 parts: 
@@ -351,6 +368,44 @@ function uploadLargeFile(){
 
 ```
 
+## 用法
+
+伺服端與Node.js用戶端寫在同一支程式(取自`srv.mjs`與`scla.mjs`之精簡):
+
+```alias
+import WConverhpServer from 'w-converhp/src/WConverhpServer.mjs'
+import WConverhpClient from 'w-converhp/src/WConverhpClient.mjs'
+
+//伺服端
+let wos = new WConverhpServer({
+    port: 8080,
+    apiName: 'api',
+    useInert: false, //不提供靜態檔案
+    verifyConn: async ({ authorization }) => authorization === 'Bearer token-for-test',
+})
+wos.on('execute', (func, input, pm) => {
+    if (func === 'add') {
+        pm.resolve(input.a + input.b)
+    }
+    else {
+        pm.reject('invalid func')
+    }
+})
+await wos.ready //待伺服器就緒
+
+//用戶端
+let woc = new WConverhpClient({
+    url: 'http://localhost:8080',
+    apiName: 'api',
+    getToken: () => 'token-for-test',
+})
+let r = await woc.execute('add', { a: 1, b: 2 })
+console.log(r)
+// => 3
+
+await wos.stop()
+```
+
 ## Diagnostic output (console)
 Behavior change since 2.1.43. The console output of both parts (client in browser or nodejs, and server) goes through one exit built on wsemi's `getDiag`. By default it prints only fixed phrases and safe summaries: the error class and a whitelisted error code (`{ errType, errCode }`), `chunkNo`/`chunkTotal` (which slice of how many), and the shape (types and key names, never values) of an unexpected response. Response objects, error messages, stacks, request values (`queueId`, `packageId`, file names) and server paths are no longer printed. The retry hints (`wait 1.0(second) to retry...`, `retry n=1...`) and `Server running at: <uri>` are unchanged. Details still reach the application through the `error` event and the rejected values, as before.
 
@@ -383,3 +438,6 @@ await wpw.ensureChromium()
 * The e2e tests use Playwright's managed headless shell, so Google Chrome is not required. Anyone who changes them to start a real Chrome (`channel: 'chrome'`) must install Google Chrome first.
 * Guard parameter: w-playwright always adds the Chromium feature `AutofillAiWalletPrivatePasses` to the one and only `--disable-features` switch of each launch. On Windows, Chromium 153 and later calls `LogonUser` with a wrong password for the current user at every new browser root process (under a typical local policy, 10 wrong passwords within 10 minutes lock the account); disabling this feature prevents it. There is no option to turn the guard off.
 * The environment variables `PWDEBUG` (inspector values) and `SELENIUM_REMOTE_URL` are not supported by w-playwright (they would bypass the guard).
+
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-converhp/WConverhpServer.html).
